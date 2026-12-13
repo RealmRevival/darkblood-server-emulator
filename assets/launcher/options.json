@@ -50,17 +50,17 @@
     },
     {
       "key": "adult_content", "section": "server", "default": true, "category": "server",
-      "source": "server/frontend.py", "label": "Adult content (blood effect)",
+      "source": "crates/assets/src/options.rs", "label": "Adult content (blood effect)",
       "description": "Marks the account as adult in the welcome (5020), which unlocks the Blood Effect option."
     },
     {
       "key": "gm_mode", "section": "server", "default": true, "category": "server_cheat",
-      "source": "server/gm.py", "label": "GM console & cheat commands",
+      "source": "crates/server/src/handlers/gm/mod.rs", "label": "GM console & cheat commands",
       "description": "Grants GM authority in the welcome (5020), unlocking the native in-game GM console."
     },
     {
       "key": "wire_log", "section": "server", "default": true, "category": "server",
-      "source": "frontend/server.py", "label": "Wire packet capture (logs/wire.jsonl)",
+      "source": "crates/assets/src/options.rs", "label": "Wire packet capture (logs/wire.jsonl)",
       "description": "Records game and relay traffic to logs/wire.jsonl. Disable for lower latency under load."
     },
     {
@@ -77,13 +77,13 @@
   "numbers": [
     {
       "key": "life_proficiency_rate", "section": "server", "default": 1.0, "min": 0.0, "max": 1000.0,
-      "category": "multiplier", "source": "games/handlers/life_skills.py", "label": "Life skill proficiency rate (x)",
+      "category": "multiplier", "source": "crates/server/src/handlers/life/mod.rs", "label": "Life skill proficiency rate (x)",
       "description": "Multiplies the proficiency gained per successful gather/mining (SuccessProficiencyUp in gathering.lua) and per used fishing proficiency item. Still capped by the skill level's MaxProficiency. 1 = original table values.",
       "presets": [0.5, 1, 2, 5, 10]
     },
     {
       "key": "gather_respawn_time", "section": "server", "default": 1.0, "min": 0.01, "max": 100.0,
-      "category": "multiplier", "source": "games/life_targets.py", "label": "Gathering node respawn time (x)",
+      "category": "multiplier", "source": "crates/server/src/game/life_targets.rs", "label": "Gathering node respawn time (x)",
       "description": "Multiplies the RegenSecond delay of gathering/mining nodes (60 s in gathering.lua). 0.1 = respawn 10x faster, 2 = twice as slow. RegenProb and EnableRate still apply.",
       "presets": [0.5, 1, 2, 5, 10]
     }

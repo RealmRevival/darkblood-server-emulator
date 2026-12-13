@@ -24,6 +24,7 @@ windows-sys = { version = "0.61", features = [
 ] }
 
 [dev-dependencies]
+darkblood-assets = { path = "../assets" }
 tempfile = "3"
 
 [target.'cfg(windows)'.build-dependencies]

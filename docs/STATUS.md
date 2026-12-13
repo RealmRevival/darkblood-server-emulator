@@ -1,5 +1,7 @@
 # Research status and handoff
 
+The launcher validates option categories, keys, sections, ranges and presets. A round-trip test reads the resulting INI with the Rust server parser. Direct startup still requires explicit GM enablement.
+
 darkblood-codegen --check covers generated messages and docs/SERVER_ROUTES.md. The 391 declared request arms include 17 ignored, seven default replies and one marked partial. This is static coverage.
 
 The 73 gameplay tables declare ordered columns, numeric fields and key widths in assets/src/tables.rs. The verifier rejects malformed AP values, duplicate levels and short rows while allowing repeated starter equipment owners.

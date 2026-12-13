@@ -5,7 +5,7 @@ use std::collections::HashMap;
 use std::fs;
 use std::path::Path;
 
-/// Runtime server configuration knobs (mirrors `src/darkblood/core/options.py`).
+/// Runtime values. Direct server startup keeps GM mode disabled unless explicitly enabled.
 #[derive(Debug, Clone)]
 pub struct ServerOptions {
     pub adult_content: bool,
@@ -67,7 +67,9 @@ impl ServerOptions {
             } else if matches!(lower_val.as_str(), "0" | "false" | "no" | "off") {
                 opts.raw_bools.insert(key.clone(), false);
             }
-            if let Ok(num) = val.parse::<f64>() {
+            if let Ok(num) = val.parse::<f64>()
+                && num.is_finite()
+            {
                 opts.raw_numbers.insert(key.clone(), num);
             }
             match key.as_str() {
@@ -75,22 +77,30 @@ impl ServerOptions {
                 "gm_mode" => opts.gm_mode = parse_bool(val),
                 "wire_log" => opts.wire_log = parse_bool(val),
                 "exp_multiplier" | "exp_rate" => {
-                    if let Ok(n) = val.parse::<f64>() {
+                    if let Ok(n) = val.parse::<f64>()
+                        && n.is_finite()
+                    {
                         opts.exp_multiplier = n.max(0.0);
                     }
                 }
                 "gold_multiplier" | "gold_rate" => {
-                    if let Ok(n) = val.parse::<f64>() {
+                    if let Ok(n) = val.parse::<f64>()
+                        && n.is_finite()
+                    {
                         opts.gold_multiplier = n.max(0.0);
                     }
                 }
                 "drop_multiplier" | "drop_rate" => {
-                    if let Ok(n) = val.parse::<f64>() {
+                    if let Ok(n) = val.parse::<f64>()
+                        && n.is_finite()
+                    {
                         opts.drop_multiplier = n.max(0.0);
                     }
                 }
                 "gp_multiplier" | "gp_rate" => {
-                    if let Ok(n) = val.parse::<f64>() {
+                    if let Ok(n) = val.parse::<f64>()
+                        && n.is_finite()
+                    {
                         opts.gp_multiplier = n.max(0.0);
                     }
                 }

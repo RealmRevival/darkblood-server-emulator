@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //! `darkblood_options.ini` and the shared option schema
-//! (`assets/launcher/options.json`), which `darkblood.core.options` also reads.
+//! (`assets/launcher/options.json`), used to write the Rust server INI.
 
 use crate::paths::Paths;
 use emu_launcher_core::{
@@ -13,7 +13,7 @@ use std::{collections::HashMap, fs, io};
 const HEADER: [&str; 3] = [
     "Dark Blood custom launcher & emulator options (crates/launcher, tools/launcher).",
     "[network] and [client] keys are applied by steam_api.dll on client start.",
-    "[server] keys are read by the Python server.",
+    "[server] keys are read by the Rust server.",
 ];
 
 #[derive(Deserialize)]
@@ -69,17 +69,45 @@ impl Schema {
 
     pub fn parse(raw: &[u8]) -> io::Result<Self> {
         let raw: RawSchema = serde_json::from_slice(raw)?;
+        let ids: std::collections::HashSet<_> =
+            raw.categories.iter().map(|c| c.id.as_str()).collect();
+        if ids.len() != raw.categories.len() || ids.contains("") {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                "invalid or duplicate category",
+            ));
+        }
         let mut sections = HashMap::new();
+        let mut add = |key: &str, section: String, category: &str| -> io::Result<()> {
+            if key.is_empty()
+                || !matches!(section.as_str(), "server" | "client")
+                || !ids.contains(category)
+                || sections.insert(key.to_ascii_lowercase(), section).is_some()
+            {
+                return Err(io::Error::new(
+                    io::ErrorKind::InvalidData,
+                    format!("invalid or duplicate option {key}"),
+                ));
+            }
+            Ok(())
+        };
         let mut specs = Vec::new();
         for t in raw.toggles {
-            sections.insert(t.key.clone(), t.section);
+            add(&t.key, t.section, &t.category)?;
             specs.push(
                 OptionSpec::toggle(&t.key, &t.category, &t.label, &t.description, t.default)
                     .source(&t.source),
             );
         }
         for n in raw.numbers {
-            sections.insert(n.key.clone(), n.section);
+            add(&n.key, n.section, &n.category)?;
+            let range = n.min..=n.max;
+            if !range.contains(&n.default) || n.presets.iter().any(|v| !range.contains(v)) {
+                return Err(io::Error::new(
+                    io::ErrorKind::InvalidData,
+                    format!("invalid range for {}", n.key),
+                ));
+            }
             let kind = OptionKind::Number {
                 default: n.default,
                 min: n.min,
@@ -108,7 +136,9 @@ impl Schema {
     }
 
     pub fn section(&self, key: &str) -> &str {
-        self.sections.get(key).map_or("server", String::as_str)
+        self.sections
+            .get(&key.to_ascii_lowercase())
+            .map_or("server", String::as_str)
     }
 }
 
@@ -231,6 +261,21 @@ mod tests {
     }
 
     #[test]
+    fn rejects_invalid_option_contracts() {
+        let bytes = fs::read(Paths::at(repo()).options_schema).unwrap();
+        let raw: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+        for (field, value) in [
+            ("category", serde_json::json!("unknown")),
+            ("key", raw["toggles"][0]["key"].clone()),
+            ("min", serde_json::json!(9999)),
+        ] {
+            let mut mutated = raw.clone();
+            mutated["numbers"][0][field] = value;
+            assert!(Schema::parse(&serde_json::to_vec(&mutated).unwrap()).is_err());
+        }
+    }
+
+    #[test]
     fn settings_round_trip_through_ini() {
         let dir = std::env::temp_dir().join(format!("darkblood-launcher-{}", std::process::id()));
         let mut paths = Paths::at(repo());
@@ -254,6 +299,25 @@ mod tests {
         assert_eq!(ini.get("custom", "keep"), Some("1"));
         assert_eq!(ini.get("server", "gather_respawn_time"), Some("0.1"));
         assert_eq!(ini.get("client", "skip_logos"), Some("0"));
+        let server = darkblood_assets::ServerOptions::load_ini(&paths.options_ini);
+        assert_eq!(server.number("gather_respawn_time", 1.0), 0.1);
+        assert_eq!(server.gm_mode, settings.gm_enabled(&schema));
+        for spec in &schema.specs {
+            if schema.section(&spec.key) != "server" {
+                continue;
+            }
+            let value = spec.value(&settings.options);
+            match spec.kind {
+                OptionKind::Toggle { .. } => {
+                    assert_eq!(server.raw_bools.get(&spec.key), Some(&(value == "1")))
+                }
+                OptionKind::Number { .. } => assert_eq!(
+                    server.raw_numbers.get(&spec.key),
+                    Some(&value.parse::<f64>().unwrap())
+                ),
+                _ => panic!("unsupported server option"),
+            }
+        }
         let reloaded = Settings::load(&paths, &schema).unwrap();
         assert_eq!(reloaded.accounts(), ["OfflinePlayer", "Player2", "Player3"]);
         fs::remove_dir_all(dir).unwrap();
