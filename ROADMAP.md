@@ -1,5 +1,7 @@
 # Roadmap — Dark Blood Offline Server Emulator
 
+- [x] Set DARKBLOOD_PROFILE_PATH to a CSV path to measure dispatch and write a report on Ctrl+C.
+
 - [x] The pinned emu-assets parser checks TSV widths and keeps source line numbers. Game schemas stay local.
 
 - [x] Lifecycle tests use emu-testkit for loopback reservations, release checks and deadlines.

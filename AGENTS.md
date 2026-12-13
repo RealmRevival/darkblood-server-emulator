@@ -102,3 +102,10 @@ Until the server emulator implementation is complete:
 - Keep game binaries, dumps, generated DLLs, captures, and unrelated user files out of Git. Keep reproducible source and concise evidence notes.
 
 Update status/protocol/roadmap when milestones are actually verified. Gameplay requires observed character/map control and persistent state, not a splash screen.
+
+## Shared Rust libraries
+
+Keep listener lifecycle in emu-runtime, loopback test utilities in emu-testkit,
+TSV parsing in emu-assets and optional profiling in emu-telemetry.
+Change generic code upstream first, pin the reviewed Git revision in Cargo.toml
+and commit Cargo.lock. Keep game protocols, schemas and gameplay here.

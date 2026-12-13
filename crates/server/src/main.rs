@@ -76,6 +76,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
     }
 
+    let profile = emu_telemetry::enable_from_env("DARKBLOOD_PROFILE_PATH");
     let srv = spawn_server(ServerConfig {
         host,
         game_port,
@@ -96,5 +97,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     tokio::signal::ctrl_c().await?;
     info!("Shutting down darkblood-server...");
     srv.shutdown().await;
+    if let Some(path) = profile {
+        emu_telemetry::write_csv(&path)?;
+        eprint!("{}", emu_telemetry::report());
+    }
     Ok(())
 }

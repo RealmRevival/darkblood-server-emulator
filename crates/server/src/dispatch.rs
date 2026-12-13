@@ -19,6 +19,7 @@ pub fn dispatch_event(
     corr: u64,
     body: &[u8],
 ) {
+    let _scope = emu_telemetry::scope!("session.dispatch");
     if !sess.authenticated && opcode != handlers::lobby::OPCODE_AUTH_REQ {
         debug!(opcode, "event before authentication dropped");
         return;

@@ -1166,6 +1166,7 @@ dependencies = [
  "darkblood-database",
  "darkblood-protocol",
  "emu-runtime",
+ "emu-telemetry",
  "emu-testkit",
  "parking_lot",
  "rand 0.8.8",
@@ -1388,6 +1389,11 @@ source = "git+https://github.com/saitatter/emu-runtime.git?rev=19944d6760fcd320c
 dependencies = [
  "tokio",
 ]
+
+[[package]]
+name = "emu-telemetry"
+version = "0.1.0"
+source = "git+https://github.com/saitatter/emu-telemetry.git?rev=47731bacf3ea80f828c4e114f43da4e26b4bc8da#47731bacf3ea80f828c4e114f43da4e26b4bc8da"
 
 [[package]]
 name = "emu-testkit"
