@@ -5,7 +5,7 @@ use std::collections::HashMap;
 use std::io;
 use std::path::Path;
 
-use crate::{parse_f32, parse_i32, parse_i64, read_tsv_rows};
+use crate::{parse_f32, parse_i32, parse_i64};
 
 #[derive(Debug, Clone, Copy)]
 pub struct SkillCost {
@@ -39,7 +39,7 @@ impl SkillAssets {
     pub fn load(dir: &Path) -> io::Result<Self> {
         let mut out = Self::default();
 
-        for row in read_tsv_rows(&dir.join("skills.tsv"))? {
+        for row in crate::tables::SKILLS.read(dir)? {
             if row.len() >= 4 {
                 let idx = parse_i32(&row[0]) as u16;
                 let lv = parse_i32(&row[1]) as u16;
@@ -53,7 +53,7 @@ impl SkillAssets {
             }
         }
 
-        for row in read_tsv_rows(&dir.join("skill_formulas.tsv"))? {
+        for row in crate::tables::SKILL_FORMULAS.read(dir)? {
             if row.len() >= 12 {
                 let idx = parse_i32(&row[0]) as u16;
                 let lv = parse_i32(&row[1]) as u16;

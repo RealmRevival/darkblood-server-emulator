@@ -7,7 +7,7 @@ use std::path::Path;
 
 use darkblood_protocol::jhash;
 
-use crate::{parse_f32, parse_f64, parse_i32, read_tsv_rows};
+use crate::{parse_f32, parse_f64, parse_i32};
 
 #[derive(Debug, Clone)]
 pub struct MonsterAi {
@@ -156,7 +156,7 @@ impl WorldAssets {
                 })
                 .collect()
         };
-        for row in read_tsv_rows(&dir.join("cronos_choices.tsv"))? {
+        for row in crate::tables::CRONOS_CHOICES.read(dir)? {
             let [period, min, max, cell] = row.as_slice() else {
                 return Err(invalid());
             };
@@ -171,7 +171,7 @@ impl WorldAssets {
                 }
             }
         }
-        for row in read_tsv_rows(&dir.join("explore_prizes.tsv"))? {
+        for row in crate::tables::EXPLORE_PRIZES.read(dir)? {
             let [weight, kind, level, grade, cell] = row.as_slice() else {
                 return Err(invalid());
             };
@@ -196,7 +196,7 @@ impl WorldAssets {
         if (out.explore_prizes.iter().map(|p| p.0).sum::<f64>() - 1.0).abs() > 1e-6 {
             return Err(invalid());
         }
-        for row in read_tsv_rows(&dir.join("citadel_rounds.tsv"))? {
+        for row in crate::tables::CITADEL_ROUNDS.read(dir)? {
             let [round, regular, finish] = row.as_slice() else {
                 return Err(invalid());
             };
@@ -206,7 +206,7 @@ impl WorldAssets {
             out.citadel_rounds
                 .push((positive_or_zero(regular)?, positive_or_zero(finish)?));
         }
-        for row in read_tsv_rows(&dir.join("explore_durations.tsv"))? {
+        for row in crate::tables::EXPLORE_DURATIONS.read(dir)? {
             let [time, ticket, cost, stress, boxes] = row.as_slice() else {
                 return Err(invalid());
             };
@@ -226,7 +226,7 @@ impl WorldAssets {
                 return Err(invalid());
             }
         }
-        let periods = read_tsv_rows(&dir.join("cronos_periods.tsv"))?;
+        let periods = crate::tables::CRONOS_PERIODS.read(dir)?;
         let [row] = periods.as_slice() else {
             return Err(invalid());
         };
@@ -247,7 +247,7 @@ impl WorldAssets {
             return Err(invalid());
         }
 
-        for row in read_tsv_rows(&dir.join("castles.tsv"))? {
+        for row in crate::tables::CASTLES.read(dir)? {
             let [id, kind, tax] = row.as_slice() else {
                 return Err(io::Error::other("Invalid castle"));
             };
@@ -266,7 +266,7 @@ impl WorldAssets {
                 .ok_or_else(invalid_monster)
         };
         let optional = |cell: &str| (cell != "-").then(|| number(cell)).transpose();
-        for row in read_tsv_rows(&dir.join("monster_ai.tsv"))? {
+        for row in crate::tables::MONSTER_AI.read(dir)? {
             let [id, range, delay, min, max] = row.as_slice() else {
                 return Err(invalid_monster());
             };
@@ -279,7 +279,7 @@ impl WorldAssets {
                 return Err(invalid_monster());
             }
         }
-        for row in read_tsv_rows(&dir.join("monsters.tsv"))? {
+        for row in crate::tables::MONSTERS.read(dir)? {
             let [
                 id,
                 hp,
@@ -323,7 +323,7 @@ impl WorldAssets {
             }
         }
 
-        for row in read_tsv_rows(&dir.join("map_gates.tsv"))? {
+        for row in crate::tables::MAP_GATES.read(dir)? {
             if row.len() >= 2 {
                 let list = row[1]
                     .split(',')
@@ -334,7 +334,7 @@ impl WorldAssets {
             }
         }
 
-        for row in read_tsv_rows(&dir.join("dungeon_maps.tsv"))? {
+        for row in crate::tables::DUNGEON_MAPS.read(dir)? {
             if row.len() >= 3 {
                 let map_id = row[0].clone();
                 out.dungeon_maps.insert(
@@ -350,7 +350,7 @@ impl WorldAssets {
             }
         }
 
-        for row in read_tsv_rows(&dir.join("dungeon_entry_rules.tsv"))? {
+        for row in crate::tables::DUNGEON_ENTRY_RULES.read(dir)? {
             if row.len() >= 7 {
                 let map_id = row[0].clone();
                 out.dungeon_entry_rules.insert(
@@ -368,14 +368,14 @@ impl WorldAssets {
             }
         }
 
-        for row in read_tsv_rows(&dir.join("money_drops.tsv"))? {
+        for row in crate::tables::MONEY_DROPS.read(dir)? {
             if row.len() >= 3 {
                 out.money_drops
                     .insert(row[0].clone(), (parse_f64(&row[1]), parse_f64(&row[2])));
             }
         }
 
-        for row in read_tsv_rows(&dir.join("looting_monsters.tsv"))? {
+        for row in crate::tables::LOOTING_MONSTERS.read(dir)? {
             if row.len() >= 7 {
                 out.looting_monsters
                     .entry(row[0].clone())
@@ -391,7 +391,7 @@ impl WorldAssets {
             }
         }
 
-        for row in read_tsv_rows(&dir.join("looting_items.tsv"))? {
+        for row in crate::tables::LOOTING_ITEMS.read(dir)? {
             if !row.is_empty() {
                 let groups = row
                     .get(2)
@@ -412,7 +412,7 @@ impl WorldAssets {
             }
         }
 
-        for row in read_tsv_rows(&dir.join("looting_groups.tsv"))? {
+        for row in crate::tables::LOOTING_GROUPS.read(dir)? {
             if row.len() >= 2 {
                 let items = row[1]
                     .split(',')
@@ -423,7 +423,7 @@ impl WorldAssets {
             }
         }
 
-        for row in read_tsv_rows(&dir.join("dungeon_reward_prizes.tsv"))? {
+        for row in crate::tables::DUNGEON_REWARD_PRIZES.read(dir)? {
             if row.len() >= 4 {
                 let items = row
                     .get(4)
@@ -446,7 +446,7 @@ impl WorldAssets {
             }
         }
 
-        for row in read_tsv_rows(&dir.join("citadel_prizes.tsv"))? {
+        for row in crate::tables::CITADEL_PRIZES.read(dir)? {
             let [map, level, kind, prize, weight] = row.as_slice() else {
                 return Err(invalid());
             };
@@ -481,7 +481,7 @@ impl WorldAssets {
             return Err(invalid());
         }
 
-        for row in read_tsv_rows(&dir.join("dungeon_reward_dungeons.tsv"))? {
+        for row in crate::tables::DUNGEON_REWARD_DUNGEONS.read(dir)? {
             if row.len() >= 6 {
                 out.dungeon_reward_tables
                     .entry(row[0].clone())
@@ -498,7 +498,7 @@ impl WorldAssets {
             }
         }
 
-        for row in read_tsv_rows(&dir.join("citadel_rank_rewards.tsv"))? {
+        for row in crate::tables::CITADEL_RANK_REWARDS.read(dir)? {
             if row.len() >= 3 {
                 out.citadel_rank_rewards
                     .entry(parse_i32(&row[0]))
@@ -507,7 +507,7 @@ impl WorldAssets {
             }
         }
 
-        for row in read_tsv_rows(&dir.join("waypoints.tsv"))? {
+        for row in crate::tables::WAYPOINTS.read(dir)? {
             if row.len() >= 6 {
                 let id = row[2].clone();
                 let id_hash = jhash(&id);
@@ -523,14 +523,14 @@ impl WorldAssets {
             }
         }
 
-        for row in read_tsv_rows(&dir.join("waypoint_costs.tsv"))? {
+        for row in crate::tables::WAYPOINT_COSTS.read(dir)? {
             if row.len() >= 3 {
                 out.waypoint_costs
                     .insert((row[0].clone(), row[1].clone()), parse_i32(&row[2]));
             }
         }
 
-        for row in read_tsv_rows(&dir.join("waypoint_level_ratios.tsv"))? {
+        for row in crate::tables::WAYPOINT_LEVEL_RATIOS.read(dir)? {
             if row.len() >= 2 {
                 out.waypoint_level_ratios
                     .insert(parse_i32(&row[0]) as u16, parse_f64(&row[1]));

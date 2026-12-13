@@ -7,7 +7,7 @@ use std::path::Path;
 
 use darkblood_protocol::jhash;
 
-use crate::{parse_f32, parse_f64, parse_i32, parse_i64, read_tsv_rows};
+use crate::{parse_f32, parse_f64, parse_i32, parse_i64};
 
 #[derive(Debug, Clone, Copy, Default)]
 pub struct ItemFields {
@@ -114,7 +114,7 @@ impl ItemAssets {
     pub fn load(dir: &Path) -> io::Result<Self> {
         let mut out = Self::default();
 
-        for row in read_tsv_rows(&dir.join("item_fields.tsv"))? {
+        for row in crate::tables::ITEM_FIELDS.read(dir)? {
             if row.len() >= 5 {
                 let id = row[0].clone();
                 out.code_by_hash.insert(jhash(&id), id.clone());
@@ -130,20 +130,20 @@ impl ItemAssets {
             }
         }
 
-        for row in read_tsv_rows(&dir.join("item_durabilities.tsv"))? {
+        for row in crate::tables::ITEM_DURABILITIES.read(dir)? {
             if row.len() >= 2 {
                 out.durabilities.insert(row[0].clone(), parse_f32(&row[1]));
             }
         }
 
-        for row in read_tsv_rows(&dir.join("item_overlap.tsv"))? {
+        for row in crate::tables::ITEM_OVERLAP.read(dir)? {
             if row.len() >= 2 {
                 out.overlap_by_prefix
                     .insert(row[0].clone(), parse_i32(&row[1]).max(1) as u16);
             }
         }
 
-        for row in read_tsv_rows(&dir.join("equip_index.tsv"))? {
+        for row in crate::tables::EQUIP_INDEX.read(dir)? {
             if row.len() >= 5 {
                 let id = row[0].clone();
                 out.code_by_hash.insert(jhash(&id), id.clone());
@@ -160,7 +160,7 @@ impl ItemAssets {
             }
         }
 
-        for row in read_tsv_rows(&dir.join("dye_items.tsv"))? {
+        for row in crate::tables::DYE_ITEMS.read(dir)? {
             if row.len() >= 3 {
                 out.dye_items.insert(
                     row[0].clone(),
@@ -172,7 +172,7 @@ impl ItemAssets {
             }
         }
 
-        for row in read_tsv_rows(&dir.join("mount_items.tsv"))? {
+        for row in crate::tables::MOUNT_ITEMS.read(dir)? {
             if row.len() >= 3 {
                 out.mount_items.insert(
                     row[0].clone(),
@@ -184,7 +184,7 @@ impl ItemAssets {
             }
         }
 
-        for row in read_tsv_rows(&dir.join("mark_items.tsv"))? {
+        for row in crate::tables::MARK_ITEMS.read(dir)? {
             if row.len() >= 3 {
                 out.mark_items.insert(
                     row[0].clone(),
@@ -196,13 +196,13 @@ impl ItemAssets {
             }
         }
 
-        for row in read_tsv_rows(&dir.join("mark_penalties.tsv"))? {
+        for row in crate::tables::MARK_PENALTIES.read(dir)? {
             if !row.is_empty() {
                 out.mark_penalties.push(row[0].clone());
             }
         }
 
-        for row in read_tsv_rows(&dir.join("avatar_zam_slots.tsv"))? {
+        for row in crate::tables::AVATAR_ZAM_SLOTS.read(dir)? {
             if row.len() >= 2 {
                 out.zam_slots
                     .insert(row[0].clone(), parse_i32(&row[1]).max(0) as u16);
@@ -215,7 +215,7 @@ impl ItemAssets {
                 .map(str::to_owned)
                 .collect()
         };
-        for row in read_tsv_rows(&dir.join("zam_gems.tsv"))? {
+        for row in crate::tables::ZAM_GEMS.read(dir)? {
             if row.len() >= 3 {
                 out.zam_gems.insert(
                     row[0].clone(),
@@ -227,7 +227,7 @@ impl ItemAssets {
             }
         }
 
-        for row in read_tsv_rows(&dir.join("magic_stones.tsv"))? {
+        for row in crate::tables::MAGIC_STONES.read(dir)? {
             if row.len() >= 8 {
                 let def = MagicStoneDef {
                     enchant_id: row[1].clone(),
@@ -246,19 +246,19 @@ impl ItemAssets {
             }
         }
 
-        for row in read_tsv_rows(&dir.join("untradeable_items.tsv"))? {
+        for row in crate::tables::UNTRADEABLE_ITEMS.read(dir)? {
             if !row.is_empty() {
                 out.untradeable.insert(row[0].clone());
             }
         }
 
-        for row in read_tsv_rows(&dir.join("random_attribute_items.tsv"))? {
+        for row in crate::tables::RANDOM_ATTRIBUTE_ITEMS.read(dir)? {
             if row.len() >= 2 {
                 out.random_attr_items.insert(row[0].clone(), row[1].clone());
             }
         }
 
-        for row in read_tsv_rows(&dir.join("random_attribute_groups.tsv"))? {
+        for row in crate::tables::RANDOM_ATTRIBUTE_GROUPS.read(dir)? {
             if row.len() >= 3 {
                 let effects: Vec<String> = row[2]
                     .split(',')
@@ -272,7 +272,7 @@ impl ItemAssets {
             }
         }
 
-        for row in read_tsv_rows(&dir.join("random_box_states.tsv"))? {
+        for row in crate::tables::RANDOM_BOX_STATES.read(dir)? {
             if row.len() >= 3 {
                 let groups: Vec<String> = row[2]
                     .split(',')
@@ -289,7 +289,7 @@ impl ItemAssets {
             }
         }
 
-        for row in read_tsv_rows(&dir.join("random_box_groups.tsv"))? {
+        for row in crate::tables::RANDOM_BOX_GROUPS.read(dir)? {
             if row.len() >= 3 {
                 out.random_box_groups
                     .entry(row[0].clone())
@@ -301,7 +301,7 @@ impl ItemAssets {
             }
         }
 
-        if let Ok(rows) = read_tsv_rows(&dir.join("random_box_criteria.tsv")) {
+        if let Ok(rows) = crate::tables::RANDOM_BOX_CRITERIA.read(dir) {
             for row in rows {
                 if row.len() >= 6 {
                     let mut grades = Vec::new();

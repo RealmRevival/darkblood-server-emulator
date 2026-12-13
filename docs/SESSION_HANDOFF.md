@@ -1,5 +1,7 @@
 # Session handoff — 2026-12-13
 
+The 73 gameplay tables declare ordered columns, numeric fields and key widths in assets/src/tables.rs. The verifier rejects malformed AP values, duplicate levels and short rows while allowing repeated starter equipment owners.
+
 Await RunningServer shutdown before reusing ports. Lifecycle tests cover failed GM binding and restart with two game clients, relay and GM sockets.
 
 Copy `docs/releases/TEMPLATE.md` for the next tag. Give each change or limitation its own bullet. Keep migration steps numbered. See `tools/README.md`.

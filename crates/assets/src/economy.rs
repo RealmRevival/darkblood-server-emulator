@@ -7,7 +7,7 @@ use std::path::Path;
 
 use darkblood_protocol::jhash;
 
-use crate::{parse_i32, read_tsv_rows};
+use crate::parse_i32;
 
 #[derive(Debug, Clone)]
 pub struct StoreEntry {
@@ -49,7 +49,7 @@ impl EconomyAssets {
     pub fn load(dir: &Path) -> io::Result<Self> {
         let mut out = Self::default();
 
-        for row in read_tsv_rows(&dir.join("stores.tsv"))? {
+        for row in crate::tables::STORES.read(dir)? {
             if row.len() >= 3 {
                 let store_id = row[0].clone();
                 out.stores_by_hash
@@ -62,7 +62,7 @@ impl EconomyAssets {
             }
         }
 
-        for row in read_tsv_rows(&dir.join("npcs.tsv"))? {
+        for row in crate::tables::NPCS.read(dir)? {
             if !row.is_empty() {
                 let list: Vec<String> = row
                     .get(1)
@@ -77,7 +77,7 @@ impl EconomyAssets {
             }
         }
 
-        for row in read_tsv_rows(&dir.join("cash_shop.tsv"))? {
+        for row in crate::tables::CASH_SHOP.read(dir)? {
             if row.len() >= 3 {
                 let product_id = parse_i32(&row[0]);
                 out.cash_shop.insert(
@@ -91,7 +91,7 @@ impl EconomyAssets {
             }
         }
 
-        for row in read_tsv_rows(&dir.join("cash_items.tsv"))? {
+        for row in crate::tables::CASH_ITEMS.read(dir)? {
             if row.len() >= 2 {
                 out.cash_items.insert(
                     row[0].clone(),
@@ -103,7 +103,7 @@ impl EconomyAssets {
             }
         }
 
-        for row in read_tsv_rows(&dir.join("cash_packages.tsv"))? {
+        for row in crate::tables::CASH_PACKAGES.read(dir)? {
             if row.len() >= 3 {
                 out.cash_packages
                     .entry(row[0].clone())
@@ -115,7 +115,7 @@ impl EconomyAssets {
             }
         }
 
-        for row in read_tsv_rows(&dir.join("life_water.tsv"))? {
+        for row in crate::tables::LIFE_WATER.read(dir)? {
             if row.len() >= 6 {
                 let lv = parse_i32(&row[0]) as u16;
                 out.life_water.insert(

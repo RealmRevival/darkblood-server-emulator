@@ -7,7 +7,7 @@ use std::path::Path;
 
 use darkblood_protocol::jhash;
 
-use crate::{parse_i32, parse_i64, read_tsv_rows};
+use crate::{parse_i32, parse_i64};
 
 #[derive(Debug, Clone)]
 pub struct AchievementDef {
@@ -60,7 +60,7 @@ impl CharacterAssets {
         let mut out = Self::default();
 
         let invalid = || io::Error::other("Invalid guild skill rule");
-        for row in read_tsv_rows(&dir.join("guild_skills.tsv"))? {
+        for row in crate::tables::GUILD_SKILLS.read(dir)? {
             let [id, level, guild_level, ar, points, deps, effect] = row.as_slice() else {
                 return Err(invalid());
             };
@@ -97,7 +97,7 @@ impl CharacterAssets {
         {
             return Err(invalid());
         }
-        for row in read_tsv_rows(&dir.join("achievements.tsv"))? {
+        for row in crate::tables::ACHIEVEMENTS.read(dir)? {
             if row.len() != 7 {
                 return Err(io::Error::other("Missing achievement conditions"));
             }
@@ -130,7 +130,7 @@ impl CharacterAssets {
         {
             return Err(io::Error::other("Unknown achievement prerequisite"));
         }
-        for row in read_tsv_rows(&dir.join("char_stats.tsv"))? {
+        for row in crate::tables::CHAR_STATS.read(dir)? {
             if row.len() >= 5 {
                 let class_id = parse_i32(&row[0]) as u8;
                 let level = parse_i32(&row[1]) as u16;
@@ -147,14 +147,14 @@ impl CharacterAssets {
             }
         }
 
-        for row in read_tsv_rows(&dir.join("levelup_ap.tsv"))? {
+        for row in crate::tables::LEVELUP_AP.read(dir)? {
             if row.len() >= 2 {
                 out.levelup_ap
                     .insert(parse_i32(&row[0]) as u16, parse_i32(&row[1]));
             }
         }
 
-        for row in read_tsv_rows(&dir.join("starter_equipment.tsv"))? {
+        for row in crate::tables::STARTER_EQUIPMENT.read(dir)? {
             if row.len() >= 2 {
                 let class_id = parse_i32(&row[0]) as u8;
                 out.starter_equipment
@@ -164,7 +164,7 @@ impl CharacterAssets {
             }
         }
 
-        for row in read_tsv_rows(&dir.join("tutorial_rewards.tsv"))? {
+        for row in crate::tables::TUTORIAL_REWARDS.read(dir)? {
             if row.len() >= 3 {
                 out.tutorial_rewards
                     .entry(row[0].clone())

@@ -5,7 +5,7 @@ use std::collections::HashMap;
 use std::io;
 use std::path::Path;
 
-use crate::{parse_i32, parse_i64, read_tsv_rows};
+use crate::{parse_i32, parse_i64};
 
 #[derive(Debug, Clone)]
 pub struct PetFeedDef {
@@ -35,7 +35,7 @@ impl PetAssets {
     pub fn load(dir: &Path) -> io::Result<Self> {
         let mut out = Self::default();
 
-        for row in read_tsv_rows(&dir.join("pet_feeds.tsv"))? {
+        for row in crate::tables::PET_FEEDS.read(dir)? {
             if row.len() >= 3 {
                 out.feeds.insert(
                     row[0].clone(),
@@ -47,7 +47,7 @@ impl PetAssets {
             }
         }
 
-        for row in read_tsv_rows(&dir.join("pet_forms.tsv"))? {
+        for row in crate::tables::PET_FORMS.read(dir)? {
             if row.len() >= 5 {
                 let id = row[0].clone();
                 let skills = row
@@ -73,7 +73,7 @@ impl PetAssets {
             }
         }
 
-        for row in read_tsv_rows(&dir.join("pet_level_exp.tsv"))? {
+        for row in crate::tables::PET_LEVEL_EXP.read(dir)? {
             if row.len() >= 2 {
                 // UPExp is fractional in pet.lua; the server compares integer EXP (`int()`).
                 out.level_exp.insert(
@@ -83,7 +83,7 @@ impl PetAssets {
             }
         }
 
-        for row in read_tsv_rows(&dir.join("pet_satiety.tsv"))? {
+        for row in crate::tables::PET_SATIETY.read(dir)? {
             if row.len() >= 2 {
                 out.satiety.insert(row[0].clone(), parse_i32(&row[1]));
             }

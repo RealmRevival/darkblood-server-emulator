@@ -7,7 +7,7 @@ use std::path::Path;
 
 use darkblood_protocol::jhash;
 
-use crate::{parse_i32, parse_i64, parse_u32, read_tsv_rows};
+use crate::{parse_i32, parse_i64, parse_u32};
 
 #[derive(Debug, Clone)]
 pub struct QuestDef {
@@ -56,7 +56,7 @@ impl QuestAssets {
     pub fn load(dir: &Path) -> io::Result<Self> {
         let mut out = Self::default();
 
-        for row in read_tsv_rows(&dir.join("quests.tsv"))? {
+        for row in crate::tables::QUESTS.read(dir)? {
             if row.len() >= 4 {
                 let id = row[0].clone();
                 let hash = jhash(&id);
@@ -76,7 +76,7 @@ impl QuestAssets {
             }
         }
 
-        for row in read_tsv_rows(&dir.join("quest_chains.tsv"))? {
+        for row in crate::tables::QUEST_CHAINS.read(dir)? {
             if row.len() >= 3 {
                 let qhash = jhash(&row[0]);
                 out.chains.entry(qhash).or_default().push(row[2].clone());
@@ -85,7 +85,7 @@ impl QuestAssets {
             }
         }
 
-        for row in read_tsv_rows(&dir.join("quest_missions.tsv"))? {
+        for row in crate::tables::QUEST_MISSIONS.read(dir)? {
             if row.len() >= 4 {
                 let mid = row[0].clone();
                 let target_id = row[2].clone();
@@ -103,7 +103,7 @@ impl QuestAssets {
             }
         }
 
-        for row in read_tsv_rows(&dir.join("quest_item_groups.tsv"))? {
+        for row in crate::tables::QUEST_ITEM_GROUPS.read(dir)? {
             if row.len() >= 4 {
                 out.item_groups
                     .entry(row[0].clone())
@@ -116,14 +116,14 @@ impl QuestAssets {
             }
         }
 
-        for row in read_tsv_rows(&dir.join("quest_promotions.tsv"))? {
+        for row in crate::tables::QUEST_PROMOTIONS.read(dir)? {
             if row.len() >= 2 {
                 out.promotions
                     .insert(jhash(&row[0]), parse_i32(&row[1]) as u8);
             }
         }
 
-        for row in read_tsv_rows(&dir.join("quest_temp_skills.tsv"))? {
+        for row in crate::tables::QUEST_TEMP_SKILLS.read(dir)? {
             if row.len() >= 3 {
                 out.temp_skills_by_hash
                     .insert(parse_u32(&row[1]), parse_i32(&row[2]) as u16);

@@ -11,7 +11,7 @@ pub mod quests;
 pub mod skills;
 pub mod world;
 
-use std::fs;
+mod tables;
 use std::io;
 use std::path::Path;
 
@@ -62,24 +62,6 @@ impl GameData {
             world: WorldAssets::load(&game.join("world"))?,
         })
     }
-}
-
-/// Read a headered TSV file and return each data row split on `\t`.
-pub(crate) fn read_tsv_rows(path: &Path) -> io::Result<Vec<Vec<String>>> {
-    let text = fs::read_to_string(path)?;
-    let mut rows = Vec::new();
-    let mut header_seen = false;
-    for line in text.lines() {
-        if line.trim().is_empty() || line.starts_with('#') {
-            continue;
-        }
-        if !header_seen {
-            header_seen = true;
-            continue;
-        }
-        rows.push(line.split('\t').map(|s| s.trim().to_owned()).collect());
-    }
-    Ok(rows)
 }
 
 pub(crate) fn parse_i32(s: &str) -> i32 {

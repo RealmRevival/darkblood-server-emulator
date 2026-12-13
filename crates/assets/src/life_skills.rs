@@ -6,7 +6,7 @@ use std::collections::HashMap;
 use std::io;
 use std::path::Path;
 
-use crate::{parse_f32, parse_f64, parse_i32, parse_i64, read_tsv_rows};
+use crate::{parse_f32, parse_f64, parse_i32, parse_i64};
 
 pub const FISHING: &str = "fishing";
 pub const GATHERING: &str = "gathering";
@@ -150,7 +150,7 @@ fn list(text: &str) -> Vec<String> {
 impl LifeSkillAssets {
     pub fn load(dir: &Path) -> io::Result<Self> {
         let mut out = Self::default();
-        for r in read_tsv_rows(&dir.join("targets.tsv"))? {
+        for r in crate::tables::TARGETS.read(dir)? {
             if r.len() >= 13 {
                 let t = TargetKind {
                     kind: r[0].clone(),
@@ -170,7 +170,7 @@ impl LifeSkillAssets {
                 out.targets.insert((t.resource_num, t.resource_idx), t);
             }
         }
-        for r in read_tsv_rows(&dir.join("gathering.tsv"))? {
+        for r in crate::tables::GATHERING.read(dir)? {
             if r.len() >= 8 {
                 out.gathering.insert(
                     r[0].clone(),
@@ -187,7 +187,7 @@ impl LifeSkillAssets {
                 );
             }
         }
-        for r in read_tsv_rows(&dir.join("fishing.tsv"))? {
+        for r in crate::tables::FISHING.read(dir)? {
             if r.len() >= 6 {
                 let groups = r[4]
                     .split(',')
@@ -218,7 +218,7 @@ impl LifeSkillAssets {
                 );
             }
         }
-        for r in read_tsv_rows(&dir.join("fish_groups.tsv"))? {
+        for r in crate::tables::FISH_GROUPS.read(dir)? {
             if r.len() >= 4 {
                 out.fish_groups.entry(r[0].clone()).or_default().push((
                     r[1].clone(),
@@ -227,7 +227,7 @@ impl LifeSkillAssets {
                 ));
             }
         }
-        for r in read_tsv_rows(&dir.join("making.tsv"))? {
+        for r in crate::tables::MAKING.read(dir)? {
             if r.len() >= 13 {
                 out.making.insert(
                     r[0].clone(),
@@ -249,7 +249,7 @@ impl LifeSkillAssets {
                 );
             }
         }
-        for r in read_tsv_rows(&dir.join("life_skills.tsv"))? {
+        for r in crate::tables::LIFE_SKILLS.read(dir)? {
             if r.len() >= 7 {
                 out.skills.push(LifeSkillLevel {
                     skill: parse_i32(&r[0]).max(0) as u16,
@@ -262,7 +262,7 @@ impl LifeSkillAssets {
                 });
             }
         }
-        for r in read_tsv_rows(&dir.join("life_recipes.tsv"))? {
+        for r in crate::tables::LIFE_RECIPES.read(dir)? {
             if r.len() >= 5 {
                 let skill = parse_i32(&r[0]).max(0) as u16;
                 let level = parse_i32(&r[1]).max(0) as u16;
@@ -278,7 +278,7 @@ impl LifeSkillAssets {
                 );
             }
         }
-        for r in read_tsv_rows(&dir.join("fishing_items.tsv"))? {
+        for r in crate::tables::FISHING_ITEMS.read(dir)? {
             if r.len() >= 3 {
                 match r[0].as_str() {
                     "bait" => {
@@ -294,12 +294,12 @@ impl LifeSkillAssets {
                 }
             }
         }
-        for r in read_tsv_rows(&dir.join("fishing_boost_groups.tsv"))? {
+        for r in crate::tables::FISHING_BOOST_GROUPS.read(dir)? {
             if r.len() >= 2 {
                 out.boost_groups.insert(r[0].clone(), list(&r[1]));
             }
         }
-        for r in read_tsv_rows(&dir.join("gtargets.tsv"))? {
+        for r in crate::tables::GTARGETS.read(dir)? {
             if r.len() >= 4
                 && let Some(kind) = out.targets.get(&(parse_i32(&r[2]), parse_i32(&r[3])))
             {
