@@ -1,6 +1,6 @@
 # Roadmap — Dark Blood Offline Server Emulator
 
-- [x] Generate consistent GitHub release notes from a per-version summary, tagged history and package checksums.
+- [x] Generate GitHub release notes with one bullet per change, grouped commit history and package checksums.
 
 The catalog separates 3,749 monsters from 923 AI profiles. Guild learning checks 119 ranks. Siege teams and officers persist. GM tests cover breach and capture. The town relay now forwards decrypted movement frames and handles character changes. Verify desktop behavior separately.
 

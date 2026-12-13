@@ -1,5 +1,7 @@
 # Research status and handoff
 
+The release generator checks that change and limitation sections use Markdown lists.
+
 GitHub release notes combine version summaries with installation steps, grouped Git history and package digests. The launcher keeps its separate offline format.
 
 The catalog separates 3,749 monsters from 923 AI profiles. Guild learning checks 119 ranks. Siege teams and officers persist. GM tests cover breach and capture. The town relay now forwards decrypted movement frames and handles character changes. Verify desktop behavior separately.

@@ -1,3 +1,4 @@
+<!-- TODO Give each independent change or limitation its own bullet. Keep upgrade steps numbered. -->
 <!-- TODO Replace this line with a short summary for players. Remove unused sections. -->
 
 ### Added
@@ -7,7 +8,7 @@
 - <!-- TODO Describe the issue and the corrected behavior. -->
 
 ### Upgrading
-<!-- TODO Mention any backup or migration steps specific to this version. -->
+1. <!-- TODO Describe one backup or migration step. -->
 
 ### Known limitations
 - <!-- TODO Describe a remaining limitation and any workaround. -->

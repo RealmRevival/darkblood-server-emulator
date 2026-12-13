@@ -10,6 +10,15 @@ $ErrorActionPreference = 'Stop'
 if ($Tag -notmatch '^v\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$') { throw "Invalid release tag $Tag" }
 $summary = [IO.File]::ReadAllText((Resolve-Path "docs/releases/$Tag.md")).Trim()
 if (!$summary -or $summary.Contains('<!-- TODO')) { throw "Finish the summary for $Tag." }
+# Keep release highlights in lists while allowing numbered migration instructions.
+$listSection = $false
+foreach ($line in $summary -split '\r?\n') {
+    if ($line -match '^### (.+)$') {
+        $listSection = $Matches[1] -in 'Added', 'Changed', 'Fixed', 'Removed', 'Known limitations'
+    } elseif ($listSection -and $line.Trim() -and $line -notmatch '^- \S|^\s+') {
+        throw "Use one bullet per change in docs/releases/$Tag.md: $line"
+    }
+}
 $sums = @(Get-Content -LiteralPath (Join-Path $PackageDir 'SHA256SUMS.txt'))
 $files = foreach ($line in $sums) {
     if ($line -notmatch '^[a-fA-F0-9]{64}  (DarkBlood-Emulator-[\w.-]+\.(zip|exe))$') { throw "Invalid checksum entry: $line" }
