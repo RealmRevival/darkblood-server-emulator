@@ -1,5 +1,7 @@
 # Session handoff — 2026-12-13
 
+Run cargo run --release --locked -p darkblood-assets --example load_bench for 11 warm samples or use the perf PR label. The median excludes destruction.
+
 Release checks run independently before packaging. Manual builds default to artifacts and version tag pushes still publish.
 
 CI now gates parallel Windows tests, Clippy and Linux code generation on formatting and aggregates CI result.

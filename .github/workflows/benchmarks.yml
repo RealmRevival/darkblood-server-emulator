@@ -1,0 +1,21 @@
+name: Asset load benchmark
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  assets:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'perf')
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: Swatinem/rust-cache@v2
+      - shell: pwsh
+        run: |
+          cargo run --release --locked -p darkblood-assets --example load_bench | Tee-Object -FilePath benchmark-results.txt
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Get-Content benchmark-results.txt | Add-Content $env:GITHUB_STEP_SUMMARY
