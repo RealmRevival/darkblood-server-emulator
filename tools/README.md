@@ -10,6 +10,10 @@ scripts that are not part of the workspace.
 
 ## Release packaging
 
+Manual Release runs require a version tag and upload artifacts only by default.
+Select publish explicitly to create a release. Pushing a version tag still publishes.
+Keep one portable zip for the Python updater.
+
 Build the binaries (`cargo build --release --workspace --locked`) and the hook DLL, then run
 `powershell -File tools/release/package.ps1 -Tag v<version> -OutDir dist` from the repository root.
 The tag must match the workspace version in `Cargo.toml`. The script writes:

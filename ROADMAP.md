@@ -1,5 +1,7 @@
 # Roadmap — Dark Blood Offline Server Emulator
 
+- [x] Release checks run independently before packaging. Manual builds default to artifacts and version tag pushes still publish.
+
 - [x] CI now gates parallel Windows tests, Clippy and Linux code generation on formatting and aggregates CI result.
 
 - [x] Set DARKBLOOD_PROFILE_PATH to a CSV path to measure dispatch and write a report on Ctrl+C.

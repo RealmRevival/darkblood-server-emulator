@@ -23,7 +23,7 @@ Write and maintain all project documentation in English, as explicitly requested
 
 Goal: make the supplied Dark Blood client playable with a local offline server. Town play, dungeons, quests, inventory, economy and two-client town presence work; shared dungeon instances and many zero-filled fields remain. The current milestone and next targets are in `docs/SESSION_HANDOFF.md`.
 
-## Machine and repository
+## Environment and configuration
 
 Machine-specific paths (workspace, supplied client, Ghidra, JDK, MSVC, REA) live in the gitignored `docs/LOCAL_NOTES.md`. The working client is `research/client/`, whose `Data` is a junction to the original game's resources.
 
@@ -109,3 +109,11 @@ Keep listener lifecycle in emu-runtime, loopback test utilities in emu-testkit,
 TSV parsing in emu-assets and optional profiling in emu-telemetry.
 Change generic code upstream first, pin the reviewed Git revision in Cargo.toml
 and commit Cargo.lock. Keep game protocols, schemas and gameplay here.
+
+## Verification and release
+
+Run cargo fmt --all -- --check, cargo build --workspace --locked,
+cargo test --workspace --locked and cargo clippy --workspace --all-targets --locked -- -D warnings.
+Also run cargo run --locked -p darkblood-codegen -- --check and cargo run --locked -p darkblood-tools -- verify-assets.
+The CI result job aggregates checks. A version tag publishes a release.
+Keep the updater package names and SHA256SUMS.txt stable.

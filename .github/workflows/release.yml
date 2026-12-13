@@ -9,6 +9,11 @@ on:
       tag:
         description: 'Release tag (e.g. v0.1.0-alpha)'
         required: true
+        type: string
+      publish:
+        description: Publish the release after packaging
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -21,13 +26,11 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Verify Rust workspace
-        shell: pwsh
-        run: |
-          cargo run -p darkblood-codegen --locked -- --check
-          cargo fmt --all -- --check
-          cargo test --workspace --locked
-          cargo clippy --workspace --all-targets --locked -- -D warnings
+      - run: cargo fmt --all -- --check
+      - run: cargo run --locked -p darkblood-codegen -- --check
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - run: cargo test --workspace --locked
+      - run: cargo run --locked -p darkblood-tools -- verify-assets
 
       - name: Build release binaries
         shell: pwsh
@@ -80,7 +83,19 @@ jobs:
           ./tools/release/release-notes.ps1 -Tag $tag -Repository "${{ github.repository }}"
           echo "tag=$tag" >> $env:GITHUB_OUTPUT
 
+      - uses: actions/upload-artifact@v5
+        with:
+          name: darkblood-emulator-${{ steps.pkg.outputs.tag }}
+          if-no-files-found: error
+          path: |
+            dist/*.zip
+            dist/*-setup.exe
+            dist/*.sha256
+            dist/SHA256SUMS.txt
+            dist/notes.md
+
       - name: Publish GitHub Release
+        if: github.event_name == 'push' || inputs.publish
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.pkg.outputs.tag }}
