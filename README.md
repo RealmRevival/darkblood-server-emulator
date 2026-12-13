@@ -399,7 +399,8 @@ Rules and the porting plan: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 | [STATUS](docs/STATUS.md) | Reverse-engineering notes and evidence |
 | [ROADMAP](ROADMAP.md) | Milestones and priorities |
 | [PROTOCOL](docs/PROTOCOL.md) | Wire framing and opcode tables |
-| [OPCODE_REGISTRY](docs/OPCODE_REGISTRY.md) | Generated status of every opcode |
+| [SERVER_ROUTES](docs/SERVER_ROUTES.md) | Current Rust request declarations and coverage |
+| [OPCODE_REGISTRY](docs/OPCODE_REGISTRY.md) | Historical opcode inventory |
 | [UNMAPPED_FIELDS](docs/UNMAPPED_FIELDS.md) | Generated list of fields whose meaning is unknown |
 | [GM_COMMANDS](docs/GM_COMMANDS.md) | The 123 native GM console commands and chat commands |
 | [ARCHITECTURE](docs/ARCHITECTURE.md) | Package layout, rules and the Rust port |

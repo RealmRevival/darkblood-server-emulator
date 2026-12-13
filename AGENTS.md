@@ -61,6 +61,7 @@ Tracked files must not contain client memory addresses (VAs, Ghidra labels such 
 
 - Server: `cargo run --release -p darkblood-server` from the repo root, binding `127.0.0.1:9400` (game), `9401` (relay) and `9402` (GM bridge); `--port`, `--relay-port` and `--gm-port` override them. The launcher starts `darkblood-server.exe` itself. Do not restart a server the user is running; ask them to.
 - Server layout (`crates/server/src`): `frontend/` (ProudNet transport, relay, GM bridge), `dispatch.rs` (tries each domain `route`), `handlers/<domain>/` (packet handlers), `game/` (shared game rules), `state/` (online players, rooms, runs). Read `docs/ARCHITECTURE.md` before adding handlers.
+- Regenerate docs/SERVER_ROUTES.md with darkblood-codegen. Outer match arms in boolean opcode handlers can carry // coverage: empty or // coverage: partial on the arrow line. Check the report after formatting. Declared routes do not establish client behavior.
 - New opcode = message schema in `schemas/<domain>.jsch` -> `cargo run -p darkblood-codegen` (regenerates `crates/protocol/src/messages/`) -> an `XReq::OPCODE => ...` arm in the domain's `route` -> an integration test in `crates/server/tests/` using `HeadlessClient`. **Never** match a hardcoded integer opcode in a route; always define a schema message and use its `OPCODE`.
 - Probe a running server with `cargo run -p darkblood-tools -- probe`.
 - Decompile with `tools/reverse/decomp.ps1 OUT.c 0xADDR...`; dump behaviour with the shim's `bp.txt` tracer and `sample.txt` sampler (see STATUS.md).

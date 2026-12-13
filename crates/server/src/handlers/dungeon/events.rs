@@ -55,7 +55,7 @@ pub fn route(
             ack.result = outcome.err().unwrap_or_default() as _;
             sess.reply(&ack, corr);
         }
-        CronosInfoReq::OPCODE => sess.reply(&CronosInfoAck::default(), corr),
+        CronosInfoReq::OPCODE => sess.reply(&CronosInfoAck::default(), corr), // coverage: empty
         CronosDateReq::OPCODE => sess.reply(
             &CronosDateAck {
                 date: date(now_secs()),
@@ -63,8 +63,8 @@ pub fn route(
             },
             corr,
         ),
-        CronosTodayTimeReq::OPCODE => sess.reply(&CronosTodayTimeAck::default(), corr),
-        CronosStampReq::OPCODE => sess.reply(&CronosStampAck::default(), corr),
+        CronosTodayTimeReq::OPCODE => sess.reply(&CronosTodayTimeAck::default(), corr), // coverage: empty
+        CronosStampReq::OPCODE => sess.reply(&CronosStampAck::default(), corr), // coverage: empty
         ExploreStartReq::OPCODE
         | ExploreJoinReq::OPCODE
         | ExploreCancelReq::OPCODE

@@ -1,5 +1,7 @@
 # Roadmap — Dark Blood Offline Server Emulator
 
+- [x] darkblood-codegen --check covers generated messages and docs/SERVER_ROUTES.md. The 391 declared request arms include 17 ignored, seven default replies and one marked partial. This is static coverage.
+
 - [x] The 73 gameplay tables declare ordered columns, numeric fields and key widths in assets/src/tables.rs. The verifier rejects malformed AP values, duplicate levels and short rows while allowing repeated starter equipment owners.
 
 - [x] Await RunningServer shutdown before reusing ports. Lifecycle tests cover failed GM binding and restart with two game clients, relay and GM sockets.

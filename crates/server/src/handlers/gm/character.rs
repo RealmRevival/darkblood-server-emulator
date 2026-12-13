@@ -39,7 +39,7 @@ pub(super) fn handle_character(
                 sess.send(&item);
             }
         }
-        CheatLearnAllSkillReq::OPCODE => sess.reply(&CheatLearnAllSkillAck::default(), corr),
+        CheatLearnAllSkillReq::OPCODE => sess.reply(&CheatLearnAllSkillAck::default(), corr), // coverage: empty
         CheatLearnSkillReq::OPCODE => {
             let req = CheatLearnSkillReq::from_bytes(body).unwrap_or_default();
             let ch = with_char(state, sess, |ch| {

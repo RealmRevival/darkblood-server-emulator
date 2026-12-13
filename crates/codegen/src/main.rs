@@ -6,6 +6,7 @@
 //!   cargo run -p darkblood-codegen -- --check # exit 1 if any generated file is stale
 
 mod parser;
+mod routes;
 mod rust_gen;
 
 use std::env;
@@ -44,6 +45,7 @@ fn main() {
         .collect();
     schema_files.sort();
 
+    let mut messages = std::collections::BTreeMap::new();
     let mut domains = Vec::new();
     let mut stale = Vec::new();
     let mut total_structs = 0usize;
@@ -61,6 +63,14 @@ fn main() {
             eprintln!("schema error: {e}");
             process::exit(1);
         });
+        for message in &schema.structs {
+            if let Some(id) = message.opcode {
+                messages
+                    .entry(message.name.clone())
+                    .or_insert_with(std::collections::BTreeSet::new)
+                    .insert(id);
+            }
+        }
         total_structs += schema.structs.len();
         total_messages += schema.structs.iter().filter(|s| s.opcode.is_some()).count();
 
@@ -83,6 +93,22 @@ fn main() {
         }
     }
 
+    let registry = routes::report(&root, &opcodes, messages).unwrap_or_else(|error| {
+        eprintln!("invalid server routes: {error}");
+        process::exit(1)
+    });
+    let path = root.join("docs/SERVER_ROUTES.md");
+    if check_only {
+        if fs::read_to_string(&path)
+            .unwrap_or_default()
+            .replace("\r\n", "\n")
+            != registry
+        {
+            stale.push(path);
+        }
+    } else {
+        fs::write(path, registry).expect("write route inventory");
+    }
     domains.sort();
     let mod_rendered = rust_gen::generate_mod_rs(&domains);
     let mod_dest = out_dir.join("mod.rs");

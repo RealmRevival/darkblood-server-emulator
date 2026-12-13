@@ -137,13 +137,16 @@ pub fn route(
             );
         }
         SteamInitBuyItemNot::OPCODE => handle_steam_init_buy(state, sess, body),
-        OPCODE_STEAM_FINALIZE_BUY_REQ => sess.reply(
-            &SteamFinalizeBuyItemAck {
-                cash_items: cash_items(state, sess),
-                ..Default::default()
-            },
-            corr,
-        ),
+        OPCODE_STEAM_FINALIZE_BUY_REQ => {
+            // coverage: partial
+            sess.reply(
+                &SteamFinalizeBuyItemAck {
+                    cash_items: cash_items(state, sess),
+                    ..Default::default()
+                },
+                corr,
+            )
+        }
         BillingGetItemListReq::OPCODE => sess.reply(
             &BillingGetItemListAck {
                 result: 0,

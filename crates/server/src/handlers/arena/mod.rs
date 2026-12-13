@@ -151,7 +151,7 @@ pub fn route(
             leave_room(state, sess);
             sess.reply(&ArenaLeaveRoomAck::default(), corr);
         }
-        ArenaGetInviteListReq::OPCODE => sess.reply(&ArenaGetInviteListAck::default(), corr),
+        ArenaGetInviteListReq::OPCODE => sess.reply(&ArenaGetInviteListAck::default(), corr), // coverage: empty
         ArenaTeamCreateReq::OPCODE
         | ArenaTeamJoinReq::OPCODE
         | ArenaTeamLeaveReq::OPCODE
@@ -183,7 +183,7 @@ pub fn route(
                 players: Vec::new(),
             });
         }
-        ArenaBanishUserReq::OPCODE => sess.reply(&ArenaBanishUserAck::default(), corr),
+        ArenaBanishUserReq::OPCODE => sess.reply(&ArenaBanishUserAck::default(), corr), // coverage: empty
         ArenaChangeRoomHostReq::OPCODE => {
             let new_host = char_id_from_uid(
                 ArenaChangeRoomHostReq::from_bytes(body).map_or(0, |r| r.new_host_uid),
@@ -279,7 +279,7 @@ pub fn route(
         ArenaChangeSlotCharInfoReq::OPCODE => {
             sess.reply(&ArenaChangeSlotCharInfoAck::default(), corr)
         }
-        ArenaTeamBanishReq::OPCODE => sess.reply(&ArenaTeamBanishAck::default(), corr),
+        ArenaTeamBanishReq::OPCODE => sess.reply(&ArenaTeamBanishAck::default(), corr), // coverage: empty
         ArenaTeamChangeHostReq::OPCODE => {
             let new_host_uid =
                 ArenaTeamChangeHostReq::from_bytes(body).map_or(0, |r| r.new_host_uid);
