@@ -1,5 +1,7 @@
 # Roadmap — Dark Blood Offline Server Emulator
 
+- [x] The pinned emu-assets parser checks TSV widths and keeps source line numbers. Game schemas stay local.
+
 - [x] Lifecycle tests use emu-testkit for loopback reservations, release checks and deadlines.
 
 - [x] The pinned emu-runtime crate handles listener rollback and a five-second session grace period.

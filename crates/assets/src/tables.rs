@@ -1,13 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 //! Gameplay table contracts. Key width zero denotes an ordered list with repeated owners.
-use std::{collections::HashSet, fs, io, path::Path};
-
-pub(crate) struct Table {
-    file: &'static str,
-    header: &'static str,
-    key: usize,
-    types: &'static str,
+use emu_assets::Table;
+use std::{fs, io, path::Path};
+pub(crate) trait ReadTable {
+    fn read(&self, dir: &Path) -> io::Result<Vec<Vec<String>>>;
 }
 
 macro_rules! tables {
@@ -97,95 +94,20 @@ tables! {
 
 }
 
-impl Table {
-    pub fn read(&self, dir: &Path) -> io::Result<Vec<Vec<String>>> {
+impl ReadTable for Table {
+    fn read(&self, dir: &Path) -> io::Result<Vec<Vec<String>>> {
         let (_, file) = self.file.split_once('/').unwrap();
         let path = dir.join(file);
         let text = fs::read_to_string(&path)
             .map_err(|e| io::Error::new(e.kind(), format!("{}: {e}", path.display())))?;
         self.parse(&text)
     }
-
-    fn parse(&self, text: &str) -> io::Result<Vec<Vec<String>>> {
-        let mut lines = text
-            .trim_start_matches('\u{feff}')
-            .lines()
-            .enumerate()
-            .filter(|(_, l)| !l.trim().is_empty() && !l.starts_with('#'));
-        let columns: Vec<_> = self.header.split_whitespace().collect();
-        let types: Vec<_> = self.types.split_whitespace().collect();
-        let invalid = |line: usize, field: &str, reason: &str| {
-            io::Error::new(
-                io::ErrorKind::InvalidData,
-                format!("{}:{}:{field}: {reason}", self.file, line + 1),
-            )
-        };
-        let (index, header) = lines
-            .next()
-            .ok_or_else(|| invalid(0, "header", "missing header"))?;
-        if header.split('\t').ne(columns.iter().copied()) {
-            return Err(invalid(
-                index,
-                "header",
-                &format!("expected {}", self.header),
-            ));
-        }
-        let mut keys = HashSet::new();
-        let mut rows = Vec::new();
-        for (index, line) in lines {
-            let row: Vec<_> = line.split('\t').map(|s| s.trim().to_owned()).collect();
-            if row.len() != columns.len() {
-                return Err(invalid(
-                    index,
-                    columns.get(row.len()).unwrap_or(&"row"),
-                    &format!("expected {} columns, got {}", columns.len(), row.len()),
-                ));
-            }
-            let mut key = Vec::with_capacity(self.key);
-            for (i, (cell, kind)) in row.iter().zip(&types).enumerate() {
-                let valid = match *kind {
-                    "text" => true,
-                    "u8" => cell.parse::<u8>().is_ok(),
-                    "u16" => cell.parse::<u16>().is_ok(),
-                    "u32" => cell.parse::<u32>().is_ok(),
-                    "i16" => cell.parse::<i16>().is_ok(),
-                    "i32" => cell.parse::<i32>().is_ok(),
-                    "i64" => cell.parse::<i64>().is_ok(),
-                    "f32" => cell.parse::<f32>().is_ok_and(f32::is_finite),
-                    "f64" => cell.parse::<f64>().is_ok_and(f64::is_finite),
-                    _ => unreachable!("unknown field type"),
-                };
-                if !valid {
-                    return Err(invalid(index, columns[i], &format!("expected {kind}")));
-                }
-                if i < self.key {
-                    if cell.is_empty() {
-                        return Err(invalid(index, columns[i], "empty key"));
-                    }
-                    key.push(if *kind == "text" {
-                        cell.clone()
-                    } else {
-                        cell.parse::<i64>()
-                            .map_or_else(|_| cell.clone(), |v| v.to_string())
-                    });
-                }
-            }
-            if self.key != 0 && !keys.insert(key) {
-                return Err(invalid(
-                    index,
-                    &columns[..self.key].join(","),
-                    "duplicate key",
-                ));
-            }
-            rows.push(row);
-        }
-        Ok(rows)
-    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::collections::HashSet;
     #[test]
     fn rejects_invalid_ap_and_preserves_line_numbers() {
         for (data, field) in [

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //! Skill learning costs and skill damage/cooldown formulas.
 
+use crate::tables::ReadTable;
 use std::collections::HashMap;
 use std::io;
 use std::path::Path;

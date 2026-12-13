@@ -1,5 +1,7 @@
 # Session handoff — 2026-12-13
 
+The pinned emu-assets parser checks TSV widths and keeps source line numbers. Game schemas stay local.
+
 Lifecycle tests use emu-testkit for loopback reservations, release checks and deadlines.
 
 The pinned emu-runtime crate handles listener rollback and a five-second session grace period.

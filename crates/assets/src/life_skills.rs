@@ -2,6 +2,7 @@
 //! Life-skill tables: target kinds (fishing holes, gathering nodes, crafting stations), gathering
 //! and fishing yields, crafting recipes, profession levels, fishing items and town GTargets.
 
+use crate::tables::ReadTable;
 use std::collections::HashMap;
 use std::io;
 use std::path::Path;

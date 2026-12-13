@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //! Item fields, durabilities, stack limits, equipment index, dyes, mounts, runes, and random boxes.
 
+use crate::tables::ReadTable;
 use std::collections::{HashMap, HashSet};
 use std::io;
 use std::path::Path;

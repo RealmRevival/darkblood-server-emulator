@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //! Monsters, dungeon maps/gates/rewards/entry rules, loot tables, money drops, and waypoints.
 
+use crate::tables::ReadTable;
 use std::collections::HashMap;
 use std::io;
 use std::path::Path;
