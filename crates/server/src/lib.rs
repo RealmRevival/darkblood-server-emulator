@@ -18,7 +18,10 @@ use darkblood_assets::{GameData, ServerOptions};
 use darkblood_crypto::RsaKey;
 use darkblood_database::Database;
 use tokio::net::TcpListener;
-use tokio::task::JoinHandle;
+use tokio::{
+    sync::watch,
+    task::{JoinHandle, JoinSet},
+};
 use tracing::info;
 
 use crate::gm_bridge::handle_gm_connection;
@@ -45,14 +48,15 @@ pub struct RunningServer {
     pub relay_addr: SocketAddr,
     pub gm_addr: Option<SocketAddr>,
     pub state: Arc<ServerState>,
-    tasks: Vec<JoinHandle<()>>,
+    stop: watch::Sender<()>,
+    supervisor: JoinHandle<()>,
 }
 
 impl RunningServer {
-    pub fn shutdown(self) {
-        for t in self.tasks {
-            t.abort();
-        }
+    /// Stop accepting and wait for connection cleanup before returning the ports.
+    pub async fn shutdown(self) {
+        self.stop.send_replace(());
+        self.supervisor.await.expect("server supervisor panicked");
     }
 }
 
@@ -86,53 +90,29 @@ pub async fn spawn_server(cfg: ServerConfig) -> Result<RunningServer, String> {
         .map_err(|e| format!("bind game: {e}"))?;
     let game_addr = game_listener.local_addr().map_err(|e| e.to_string())?;
 
-    let state = ServerState::new(db, game_data, options, rsa, relay_addr.port());
-    let relay_groups = Arc::new(RelayGroups::new());
-    let mut tasks = Vec::new();
-
-    // Game accept loop
-    let g_state = state.clone();
-    tasks.push(tokio::spawn(async move {
-        while let Ok((stream, peer)) = game_listener.accept().await {
-            let st = g_state.clone();
-            tokio::spawn(run_connection(stream, peer, ListenerRole::Game, st, None));
-        }
-    }));
-
-    // Relay accept loop
-    let r_state = state.clone();
-    let r_groups = relay_groups.clone();
-    tasks.push(tokio::spawn(async move {
-        while let Ok((stream, peer)) = relay_listener.accept().await {
-            let st = r_state.clone();
-            let rg = r_groups.clone();
-            tokio::spawn(run_connection(
-                stream,
-                peer,
-                ListenerRole::Relay,
-                st,
-                Some(rg),
-            ));
-        }
-    }));
-
-    // Optional GM TCP bridge
-    let gm_addr = if let Some(port) = cfg.gm_port {
-        let gm_listener = TcpListener::bind(format!("{}:{}", cfg.host, port))
-            .await
-            .map_err(|e| format!("bind gm bridge: {e}"))?;
-        let addr = gm_listener.local_addr().map_err(|e| e.to_string())?;
-        let gm_state = state.clone();
-        tasks.push(tokio::spawn(async move {
-            while let Ok((stream, _peer)) = gm_listener.accept().await {
-                tokio::spawn(handle_gm_connection(stream, gm_state.clone()));
-            }
-        }));
-        Some(addr)
-    } else {
-        None
+    // Bind all requested sockets before any task can outlive a failed startup.
+    let gm = match cfg.gm_port {
+        Some(port) => Some(
+            TcpListener::bind((cfg.host.as_str(), port))
+                .await
+                .map_err(|e| format!("bind gm bridge: {e}"))?,
+        ),
+        None => None,
     };
-
+    let gm_addr = gm
+        .as_ref()
+        .map(TcpListener::local_addr)
+        .transpose()
+        .map_err(|e| e.to_string())?;
+    let state = ServerState::new(db, game_data, options, rsa, relay_addr.port());
+    let (stop, closing) = watch::channel(());
+    let supervisor = tokio::spawn(supervise(
+        game_listener,
+        relay_listener,
+        gm,
+        state.clone(),
+        closing,
+    ));
     info!(%game_addr, %relay_addr, ?gm_addr, "darkblood-server listening");
 
     Ok(RunningServer {
@@ -140,8 +120,71 @@ pub async fn spawn_server(cfg: ServerConfig) -> Result<RunningServer, String> {
         relay_addr,
         gm_addr,
         state,
-        tasks,
+        stop,
+        supervisor,
     })
+}
+
+async fn supervise(
+    game: TcpListener,
+    relay: TcpListener,
+    gm: Option<TcpListener>,
+    state: Arc<ServerState>,
+    mut closing: watch::Receiver<()>,
+) {
+    let groups = Arc::new(RelayGroups::new());
+    let mut connections = JoinSet::new();
+    loop {
+        tokio::select! {
+            _ = closing.changed() => break,
+            Some(result) = connections.join_next() => {
+                if let Err(error) = result {
+                    tracing::warn!(%error, "session failed");
+                }
+            }
+            result = game.accept() => match result {
+                Ok((stream, peer)) => {
+                    connections.spawn(run_connection(
+                        stream, peer, ListenerRole::Game, state.clone(), None, closing.clone(),
+                    ));
+                }
+                Err(error) => tracing::warn!(%error, "game accept failed"),
+            },
+            result = relay.accept() => match result {
+                Ok((stream, peer)) => {
+                    connections.spawn(run_connection(
+                        stream, peer, ListenerRole::Relay, state.clone(), Some(groups.clone()), closing.clone(),
+                    ));
+                }
+                Err(error) => tracing::warn!(%error, "relay accept failed"),
+            },
+            result = async { gm.as_ref().unwrap().accept().await }, if gm.is_some() => match result {
+                Ok((stream, _)) => {
+                    let mut stop = closing.clone();
+                    let state = state.clone();
+                    connections.spawn(async move {
+                        tokio::select! {
+                            _ = stop.changed() => {}
+                            _ = handle_gm_connection(stream, state) => {}
+                        }
+                    });
+                }
+                Err(error) => tracing::warn!(%error, "GM accept failed"),
+            }
+        }
+    }
+    drop((game, relay, gm));
+    if tokio::time::timeout(std::time::Duration::from_secs(5), async {
+        while connections.join_next().await.is_some() {}
+    })
+    .await
+    .is_err()
+    {
+        tracing::warn!("closing stalled sessions");
+        connections.shutdown().await;
+    }
+    let mut jobs = std::mem::take(&mut *state.jobs.lock());
+    jobs.shutdown().await;
 }
 
 #[cfg(test)]
@@ -481,6 +524,6 @@ mod tests {
             relay::RMI_JOIN_GROUP_ACK
         );
 
-        srv.shutdown();
+        srv.shutdown().await;
     }
 }

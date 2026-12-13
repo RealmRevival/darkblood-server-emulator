@@ -29,6 +29,12 @@ Machine-specific paths (workspace, supplied client, Ghidra, JDK, MSVC, REA) live
 
 Use the `reverse-engineer-anything` skill for shipped binary analysis. Do not spawn agents unless the user or an applicable skill explicitly asks for delegation.
 
+## Runtime ownership
+
+Read the workspace edition and minimum toolchain from Cargo.toml. The optional emulator-workspace skill helps compare projects. Keep build and test commands usable without the skill.
+
+Bind all endpoints before launching tasks. Keep connections under the server supervisor and await shutdown in tests. Use isolated loopback ports and disposable databases. Test occupied ports, disconnect and restart after changing lifecycle code.
+
 ## Rust workspace
 
 The server, tools and launcher are Rust, like `tera-server-emulator`; the Python server was ported handler by handler and retired (ROADMAP P10). The Python reference lives only in git history (`origin/main` before the port merge).

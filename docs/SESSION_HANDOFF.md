@@ -1,5 +1,7 @@
 # Session handoff — 2026-12-13
 
+Await RunningServer shutdown before reusing ports. Lifecycle tests cover failed GM binding and restart with two game clients, relay and GM sockets.
+
 Copy `docs/releases/TEMPLATE.md` for the next tag. Give each change or limitation its own bullet. Keep migration steps numbered. See `tools/README.md`.
 
 The catalog separates 3,749 monsters from 923 AI profiles. Guild learning checks 119 ranks. Siege teams and officers persist. GM tests cover breach and capture. The town relay now forwards decrypted movement frames and handles character changes. Verify desktop behavior separately.

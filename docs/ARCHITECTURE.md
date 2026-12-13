@@ -1,107 +1,13 @@
 # Server architecture
 
-The server is a Python package, `src/darkblood`, laid out like
-[MHServerEmu](https://github.com/Crypto137/MHServerEmu). The project is moving
-from Python to Rust (see ROADMAP P10); each top-level subpackage maps to one
-future Rust crate, and folder names inside follow MHServerEmu's (`Network`, `Entities`,
-`Missions`, `GameData`...). Python stays on the standard library (3.8+).
+The Rust workspace uses the edition and minimum toolchain in the root Cargo manifest.
 
-```
-run_server.py                    entry point from the repo root (python run_server.py)
-assets/                          normalized tables the server ships (opcodes, items, quests,
-                                 maps, achievements, cash shop...); tools/client_data/export_assets.py
-                                 regenerates them from an extracted client
-schemas/                         message schemas (*.jsch); tools/codegen/gen_messages.py generates
-                                 games/network/messages/<domain>.py from them
-src/darkblood/
-  __main__.py                    python -m darkblood (src/ on sys.path)  -> Rust: darkblood-server (host)
-  core/                                                                   -> Rust: crates/core
-    hashing.py JHashString (client)
-    options.py                   server options
-    network/proudnet.py          ProudNet framing, scalars, control messages
-    network/crypto.py            RSA-OAEP / AES and the ProudNet envelope
-    serialization/jser.py        JSerBuffer varuints, J-wstrings, JEvent envelope
-  frontend/                                                               -> Rust: crates/frontend
-    server.py                    TCP listeners, handshake, key exchange, wire log
-    relay.py                     square/room relay address + relay PIDL (JoinGroup)
-  player_management/                                                      -> Rust: crates/player_management
-    characters.py                create-request parser, default inventory, equipment rules
-    store.py                     SQLite character store (data/darkblood.db)
-  games/                                                                  -> Rust: crates/games
-    session.py                   GameSession and the startup DISPATCHER
-    dispatcher.py                opcode -> handler registry (rejects duplicate owners)
-    config.py                    local server list, channels, slot count
-    world.py                     town presence by (square, layer), parties
-    progression.py               levels and AP
-    achievements.py              counter achievements from 2446 reports
-    loot.py, stalls.py           drop rolls, personal shops
-    handlers/                    one domain service per file or package:
-      frontend square skills quests arena pets mail gm
-      inventory/ (bags, items, crafting, depot)
-      social/ (friends, chat, party, guild)
-      dungeon/ (rooms, combat, events)
-      commerce/ (stores, cash_shop, trade, stalls)
-    network/messages/            generated from schemas/*.jsch, one class per message (encode/decode);
-                                 handlers use `from darkblood.games.network import messages as proto`
-    network/results.py           client result codes
-    entities/character.py        Character + lobby/world-detail encodings
-    entities/items.py Item, Bag
-    missions/quests.py ActiveQuest (2007 map)
-    game_data/client_dict.py     readers for assets/ (or an extracted client override)
-    game_data/cash_shop.py       purchase catalog
-tests/                           headless end-to-end tests (no game window)
-tools/                           gamectl, MCP server, headless client, asset export,
-                                 opcode registry generator, RE helpers
-```
-
-## Rules
-
-- Dependencies point downward: `core` imports nothing from the package;
-  `games` may use `core`; `frontend` hosts `games.session`; handlers never
-  import `session` (shared helpers live next to the handlers that own them).
-- New opcode: describe the message in `schemas/<domain>.jsch` (client reader
-  and sender addresses in `##` lines) and run `python tools/codegen/gen_messages.py`
-  (see `schemas/README.md`). Every module in `games/network/messages/` except
-  `__init__.py` is generated; never edit them by hand. Logic that builds
-  message values from game state (store records, learned-skill maps, level-up
-  notices) lives next to the handler or domain module that owns it. Then add a
-  `@packet_handler(proto.XReq)` `handle_<name>(self, correlation, req)` method in the
-  matching `games/handlers/` service: the dispatcher decodes the body with
-  `XReq.decode` and passes the typed request (a body the schema rejects is
-  logged and dropped). **Never** add new handlers with a hardcoded integer
-  opcode (`@packet_handler(1234)`); always define the message in `schemas/`
-  first and bind `@packet_handler(proto.XReq)` (use `raw=True` only when a
-  handler genuinely needs tolerant or shared raw-byte parsing).
-  `transport.record()` accepts the typed request. Then add a headless test.
-  Regenerate `docs/OPCODE_REGISTRY.md` with `python tools/codegen/gen_opcode_registry.py`.
-- Stored characters are dicts normalized by the store on load and create
-  (`player_management/characters.py`: `CHARACTER_DEFAULTS`, `normalize_character`).
-  Read those fields as `char['key']`; keep `.get` only for optional fields and
-  for code that also takes partial records (`Character.from_dict`, `total_ap`) or a
-  `{}` no-character fallback. Add a field's default there, not at call sites.
-- Server-owned state: a game `BootstrapServer` installs a fresh
-  `games.services.GameServices` (world, parties, shops, broker); the managers'
-  `get()` return the installed instance, and `GameSession.store()` the process-wide
-  character store. Unit tests without a server call `tests.common.fresh_services`.
-- Types: handlers are annotated from their registration, stored characters are
-  `StoredCharacter` (`player_management/character_record.py`), message stubs
-  (`messages/*.pyi`) are generated with the modules. `ruff` and `mypy` run in the
-  suite when `requirements-dev.txt` is installed. `GameTransport` in
-  `games/delivery.py` describes the network calls and host state the game layer
-  uses. The TCP session supplies that interface. Mypy checks function bodies
-  and enforces annotated signatures across `src/darkblood` through `pyproject.toml`.
-- Domain rules that are not wire handling (progression, achievements, loot)
-  live in plain modules under `games/` so handlers stay thin.
-- Extracted client data (`../darkblood-client-data`) stays private. The
-  server ships normalized tables in `assets/`; `tools/client_data/export_assets.py`
-  regenerates them.
-
-## Porting notes
-
-`GameSession` mixins map to partial classes or handler classes registered by
-opcode. Dataclass `encode()` methods map to serializers on message types; the
-JSer helpers in `core/serialization/jser.py` are the only wire primitives the
-game layer needs.
+- The server binary parses CLI options and owns process signals. The server library exposes ServerConfig, spawn_server and RunningServer.
+- The runtime binds game, relay and optional GM listeners before launching a supervisor. A failed bind releases previously opened sockets. Await shutdown to stop accepting, disconnect active sessions, wait up to five seconds for connection cleanup and cancel outstanding fishing jobs.
+- The frontend owns transport, relay and the GM bridge. Each connection owns its writer. Dispatch checks authentication before routing to domain handlers.
+- Handlers decode requests and coordinate game rules, shared state and persistence. The game modules implement rules. The state modules own live characters, rooms and activities.
+- The database crate owns SQLite persistence. The assets crate loads normalized tables from disk. The protocol and crypto crates handle message representation and transport primitives. Codegen reads the schema sources.
+- HeadlessClient exercises the same server library as the launcher process. Integration tests use ephemeral loopback ports. The lifecycle tests cover a busy GM port and restart with live connections.
 
 ## Performance and ownership review
 

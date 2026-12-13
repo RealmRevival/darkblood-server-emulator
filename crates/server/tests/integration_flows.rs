@@ -156,7 +156,7 @@ async fn guild_founding_funds_siege_and_membership_flow() {
         2
     );
 
-    srv.shutdown();
+    srv.shutdown().await;
 }
 
 #[tokio::test]
@@ -346,7 +346,7 @@ async fn atomic_two_player_trade_depot_ar_stalls_and_mail_return() {
     let returned = &srv.state.db.mail_inbox(id1).unwrap()[0];
     assert!(!returned.can_return);
 
-    srv.shutdown();
+    srv.shutdown().await;
 }
 
 #[tokio::test]
@@ -381,7 +381,7 @@ async fn ten_simultaneous_clients_town_presence() {
             .count(),
         10
     );
-    srv.shutdown();
+    srv.shutdown().await;
 }
 
 #[tokio::test]
@@ -551,5 +551,5 @@ async fn broker_upgrade_cheats_and_secondary_opcodes_flow() {
         .await
         .unwrap();
 
-    srv.shutdown();
+    srv.shutdown().await;
 }

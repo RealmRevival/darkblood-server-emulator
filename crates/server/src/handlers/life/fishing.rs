@@ -217,7 +217,9 @@ pub fn handle_fishing_start(state: &ServerState, sess: &GameSession, corr: u64, 
     sess.reply(&refuse(0), corr);
     let arc = state.arc();
     let permit = !hole.req_item.is_empty();
-    tokio::spawn(fish_loop(
+    let mut jobs = state.jobs.lock();
+    while jobs.try_join_next().is_some() {}
+    jobs.spawn(fish_loop(
         arc,
         ch.id,
         cast,

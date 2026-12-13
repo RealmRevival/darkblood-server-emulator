@@ -95,6 +95,6 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     tokio::signal::ctrl_c().await?;
     info!("Shutting down darkblood-server...");
-    srv.shutdown();
+    srv.shutdown().await;
     Ok(())
 }

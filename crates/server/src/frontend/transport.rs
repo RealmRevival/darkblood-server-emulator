@@ -149,6 +149,7 @@ pub async fn run_connection(
     role: ListenerRole,
     state: Arc<ServerState>,
     relay: Option<Arc<RelayGroups>>,
+    mut closing: tokio::sync::watch::Receiver<()>,
 ) {
     let _ = stream.set_nodelay(true);
     let (mut reader, mut writer) = stream.into_split();
@@ -156,7 +157,7 @@ pub async fn run_connection(
     let host_id = state.alloc_host_id();
     let handle = SessionHandle { host_id, tx };
 
-    let write_task = tokio::spawn(async move {
+    let write_task = async move {
         while let Some(bytes) = rx.recv().await {
             // An empty frame is the kick signal (`SessionHandle::close`).
             if bytes.is_empty() || writer.write_all(&bytes).await.is_err() {
@@ -164,7 +165,8 @@ pub async fn run_connection(
             }
         }
         let _ = writer.shutdown().await;
-    });
+    };
+    tokio::pin!(write_task);
 
     let mut hs = HandshakeState::New;
     let mut aes: Option<Aes> = None;
@@ -182,14 +184,16 @@ pub async fn run_connection(
 
     loop {
         let read = tokio::select! {
-            r = reader.read(&mut tmp) => r,
-            _ = timers.tick() => {
-                if let Some(sess) = game_session.as_mut() {
-                    crate::handlers::tick_timers(&state, sess);
-                }
-                continue;
-            }
-        };
+                   _=closing.changed()=>break,
+        _=&mut write_task=>break,
+        r = reader.read(&mut tmp) => r,
+                   _ = timers.tick() => {
+                       if let Some(sess) = game_session.as_mut() {
+                           crate::handlers::tick_timers(&state, sess);
+                       }
+                       continue;
+                   }
+               };
         let n = match read {
             Ok(0) => break,
             Ok(n) => n,
@@ -361,8 +365,6 @@ pub async fn run_connection(
         crate::handlers::on_disconnect(&state, sess);
     }
 
-    drop(handle);
-    let _ = write_task.await;
     debug!(%peer, host_id, "client disconnected");
 }
 

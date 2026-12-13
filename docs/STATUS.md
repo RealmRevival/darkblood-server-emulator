@@ -1,5 +1,7 @@
 # Research status and handoff
 
+Await RunningServer shutdown before reusing ports. Lifecycle tests cover failed GM binding and restart with two game clients, relay and GM sockets.
+
 The release generator checks that change and limitation sections use Markdown lists.
 
 GitHub release notes combine version summaries with installation steps, grouped Git history and package digests. The launcher keeps its separate offline format.

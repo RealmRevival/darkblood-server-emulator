@@ -95,6 +95,7 @@ pub struct ArenaSession {
 
 /// Process-wide shared state for a `darkblood-server` instance.
 pub struct ServerState {
+    pub(crate) jobs: Mutex<tokio::task::JoinSet<()>>,
     me: std::sync::Weak<ServerState>,
     pub db: Database,
     pub game_data: Arc<GameData>,
@@ -142,6 +143,7 @@ impl ServerState {
         let guid = crate::transport::instance_guid();
         Arc::new_cyclic(|me| Self {
             me: me.clone(),
+            jobs: Mutex::default(),
             db,
             game_data,
             options: RwLock::new(options),
