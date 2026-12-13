@@ -80,14 +80,13 @@ pub async fn spawn_server(cfg: ServerConfig) -> Result<RunningServer, String> {
         None => RsaKey::generate(1024).map_err(|e| e.to_string())?,
     };
 
-    let relay_listener = TcpListener::bind(format!("{}:{}", cfg.host, cfg.relay_port))
-        .await
-        .map_err(|e| format!("bind relay: {e}"))?;
+    let [relay_listener, game_listener] = emu_runtime::bind_all([
+        ("relay", cfg.host.as_str(), cfg.relay_port),
+        ("game", cfg.host.as_str(), cfg.game_port),
+    ])
+    .await
+    .map_err(|e| e.to_string())?;
     let relay_addr = relay_listener.local_addr().map_err(|e| e.to_string())?;
-
-    let game_listener = TcpListener::bind(format!("{}:{}", cfg.host, cfg.game_port))
-        .await
-        .map_err(|e| format!("bind game: {e}"))?;
     let game_addr = game_listener.local_addr().map_err(|e| e.to_string())?;
 
     // Bind all requested sockets before any task can outlive a failed startup.
@@ -174,14 +173,9 @@ async fn supervise(
         }
     }
     drop((game, relay, gm));
-    if tokio::time::timeout(std::time::Duration::from_secs(5), async {
-        while connections.join_next().await.is_some() {}
-    })
-    .await
-    .is_err()
-    {
-        tracing::warn!("closing stalled sessions");
-        connections.shutdown().await;
+    let report = emu_runtime::drain(&mut connections, std::time::Duration::from_secs(5)).await;
+    if report.timed_out || report.failed > 0 {
+        tracing::warn!(?report, "Session shutdown incomplete");
     }
     let mut jobs = std::mem::take(&mut *state.jobs.lock());
     jobs.shutdown().await;

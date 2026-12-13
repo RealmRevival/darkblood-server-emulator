@@ -1,5 +1,7 @@
 # Roadmap — Dark Blood Offline Server Emulator
 
+- [x] The pinned emu-runtime crate handles listener rollback and a five-second session grace period.
+
 - [x] The launcher validates option categories, keys, sections, ranges and presets. A round-trip test reads the resulting INI with the Rust server parser. Direct startup still requires explicit GM enablement.
 
 - [x] darkblood-codegen --check covers generated messages and docs/SERVER_ROUTES.md. The 391 declared request arms include 17 ignored, seven default replies and one marked partial. This is static coverage.

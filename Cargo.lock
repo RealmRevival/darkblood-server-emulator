@@ -1164,6 +1164,7 @@ dependencies = [
  "darkblood-crypto",
  "darkblood-database",
  "darkblood-protocol",
+ "emu-runtime",
  "parking_lot",
  "rand 0.8.8",
  "rusqlite",
@@ -1371,6 +1372,14 @@ dependencies = [
  "emu-launcher-core",
  "gpui",
  "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "emu-runtime"
+version = "0.1.0"
+source = "git+https://github.com/saitatter/emu-runtime.git?rev=19944d6760fcd320c8b451bf57e322462b5ec409#19944d6760fcd320c8b451bf57e322462b5ec409"
+dependencies = [
+ "tokio",
 ]
 
 [[package]]
