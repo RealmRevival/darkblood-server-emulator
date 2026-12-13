@@ -1,5 +1,7 @@
 # Roadmap — Dark Blood Offline Server Emulator
 
+- [x] CI now gates parallel Windows tests, Clippy and Linux code generation on formatting and aggregates CI result.
+
 - [x] Set DARKBLOOD_PROFILE_PATH to a CSV path to measure dispatch and write a report on Ctrl+C.
 
 - [x] The pinned emu-assets parser checks TSV widths and keeps source line numbers. Game schemas stay local.
