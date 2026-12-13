@@ -22,4 +22,5 @@ tracing = "0.1"
 tracing-subscriber = { version = "0.3", default-features = false, features = ["ansi", "env-filter", "fmt", "std"] }
 
 [dev-dependencies]
+emu-testkit = { git = "https://github.com/saitatter/emu-testkit.git", rev = "eefe58dbb23372d80474e74df801198ab24c6c24" }
 rusqlite = { version = "0.37", features = ["bundled"] }

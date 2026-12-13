@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 use darkblood_server::{ServerConfig, spawn_server};
-use std::{net::TcpListener, path::Path, time::Duration};
+use emu_testkit::{Reservation, assert_released, bounded};
+use std::{path::Path, time::Duration};
 use tokio::net::TcpStream;
 
 fn config() -> ServerConfig {
@@ -19,22 +20,21 @@ fn config() -> ServerConfig {
 
 #[tokio::test]
 async fn failed_gm_bind_leaves_no_listeners() {
-    let reserve = || TcpListener::bind("127.0.0.1:0").unwrap();
+    let reserve = || Reservation::new().unwrap();
     let game = reserve();
     let relay = reserve();
     let gm = reserve();
-    let a = game.local_addr().unwrap();
-    let b = relay.local_addr().unwrap();
+    let a = game.addr();
+    let b = relay.addr();
     let cfg = ServerConfig {
         game_port: a.port(),
         relay_port: b.port(),
-        gm_port: Some(gm.local_addr().unwrap().port()),
+        gm_port: Some(gm.addr().port()),
         ..config()
     };
     drop((game, relay));
     assert!(spawn_server(cfg).await.err().unwrap().contains("gm bridge"));
-    let _game = TcpListener::bind(a).unwrap();
-    let _relay = TcpListener::bind(b).unwrap();
+    assert_released(&[a, b]);
 }
 
 #[tokio::test]
@@ -57,9 +57,7 @@ async fn shutdown_releases_active_sessions_and_all_ports() {
         sockets.push(TcpStream::connect(addr).await.unwrap());
     }
     tokio::task::yield_now().await;
-    tokio::time::timeout(Duration::from_secs(2), srv.shutdown())
-        .await
-        .unwrap();
+    bounded("session shutdown", Duration::from_secs(7), srv.shutdown()).await;
     assert!(weak.upgrade().is_none());
     drop(sockets);
     spawn_server(cfg).await.unwrap().shutdown().await;

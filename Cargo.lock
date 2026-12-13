@@ -1165,6 +1165,7 @@ dependencies = [
  "darkblood-database",
  "darkblood-protocol",
  "emu-runtime",
+ "emu-testkit",
  "parking_lot",
  "rand 0.8.8",
  "rusqlite",
@@ -1378,6 +1379,14 @@ dependencies = [
 name = "emu-runtime"
 version = "0.1.0"
 source = "git+https://github.com/saitatter/emu-runtime.git?rev=19944d6760fcd320c8b451bf57e322462b5ec409#19944d6760fcd320c8b451bf57e322462b5ec409"
+dependencies = [
+ "tokio",
+]
+
+[[package]]
+name = "emu-testkit"
+version = "0.1.0"
+source = "git+https://github.com/saitatter/emu-testkit.git?rev=eefe58dbb23372d80474e74df801198ab24c6c24#eefe58dbb23372d80474e74df801198ab24c6c24"
 dependencies = [
  "tokio",
 ]

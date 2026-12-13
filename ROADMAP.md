@@ -1,5 +1,7 @@
 # Roadmap — Dark Blood Offline Server Emulator
 
+- [x] Lifecycle tests use emu-testkit for loopback reservations, release checks and deadlines.
+
 - [x] The pinned emu-runtime crate handles listener rollback and a five-second session grace period.
 
 - [x] The launcher validates option categories, keys, sections, ranges and presets. A round-trip test reads the resulting INI with the Rust server parser. Direct startup still requires explicit GM enablement.
