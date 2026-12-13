@@ -1,4 +1,6 @@
-# Session handoff — 2026-12-12
+# Session handoff — 2026-12-13
+
+Copy `docs/releases/TEMPLATE.md` for the next tag. The release workflow renders GitHub notes separately from the launcher's offline changelog. See `tools/README.md`.
 
 The catalog separates 3,749 monsters from 923 AI profiles. Guild learning checks 119 ranks. Siege teams and officers persist. GM tests cover breach and capture. The town relay now forwards decrypted movement frames and handles character changes. Verify desktop behavior separately.
 

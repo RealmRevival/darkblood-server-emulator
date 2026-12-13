@@ -1,5 +1,7 @@
 # Research status and handoff
 
+GitHub release notes combine version summaries with installation steps, grouped Git history and package digests. The launcher keeps its separate offline format.
+
 The catalog separates 3,749 monsters from 923 AI profiles. Guild learning checks 119 ranks. Siege teams and officers persist. GM tests cover breach and capture. The town relay now forwards decrypted movement frames and handles character changes. Verify desktop behavior separately.
 
 Two headless sessions verify contested loot, host handover and reconnect to town. All 54 achievement groups with named prerequisites resolve transitively. The 37 title rewards derive from saved achievements. Verify title display and relay movement on desktop.

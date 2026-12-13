@@ -1,5 +1,7 @@
 # Roadmap — Dark Blood Offline Server Emulator
 
+- [x] Generate consistent GitHub release notes from a per-version summary, tagged history and package checksums.
+
 The catalog separates 3,749 monsters from 923 AI profiles. Guild learning checks 119 ranks. Siege teams and officers persist. GM tests cover breach and capture. The town relay now forwards decrypted movement frames and handles character changes. Verify desktop behavior separately.
 
 Two headless sessions verify contested loot, host handover and reconnect to town. All 54 achievement groups with named prerequisites resolve transitively. The 37 title rewards derive from saved achievements. Verify title display and relay movement on desktop.

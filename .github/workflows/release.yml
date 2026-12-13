@@ -9,7 +9,6 @@ on:
       tag:
         description: 'Release tag (e.g. v0.1.0-alpha)'
         required: true
-        default: 'v0.1.0-alpha'
 
 permissions:
   contents: write
@@ -67,16 +66,18 @@ jobs:
             patches\debug_tools.c ^
             /Fe:steam_api.dll /link ws2_32.lib user32.lib d3d9.lib
 
-      - name: Package portable release ZIP
+      - name: Package Windows builds and render release notes
         id: pkg
         shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
         run: |
-          $tag = if ("${{ github.event_name }}" -eq "workflow_dispatch") { "${{ inputs.tag }}" } else { "${{ github.ref_name }}" }
+          $tag = $env:RELEASE_TAG
           $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
           if (!(Test-Path $iscc)) { choco install innosetup --no-progress -y }
           ./tools/release/package.ps1 -Tag $tag -OutDir dist -Installer -Iscc $iscc
-          $notes = "docs/releases/$tag.md"
-          if (!(Test-Path $notes)) { throw "Missing release notes $notes." }
+          ./tools/release/release-notes.ps1 -Tag $tag -Repository "${{ github.repository }}"
           echo "tag=$tag" >> $env:GITHUB_OUTPUT
 
       - name: Publish GitHub Release
@@ -84,8 +85,8 @@ jobs:
         with:
           tag_name: ${{ steps.pkg.outputs.tag }}
           name: Dark Blood Offline Server Emulator ${{ steps.pkg.outputs.tag }}
-          body_path: docs/releases/${{ steps.pkg.outputs.tag }}.md
-          generate_release_notes: true
+          body_path: dist/notes.md
+          generate_release_notes: false
           prerelease: false
           make_latest: true
           # Keep a single .zip: the v0.7.0 Python updater takes the release's only zip.

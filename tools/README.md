@@ -20,8 +20,14 @@ The tag must match the workspace version in `Cargo.toml`. The script writes:
   `DarkBlood-Emulator-<version>-windows-x64-setup.exe`, a per-user install with `unins000.exe`.
 - `SHA256SUMS.txt` with both digests and `<zip>.sha256` with the zip's.
 
-Release notes come from `docs/releases/<tag>.md` (required by the workflow), followed by
-GitHub's generated commit list.
+Before tagging, copy `docs/releases/TEMPLATE.md` to `docs/releases/<tag>.md`, including
+the leading `v`. Replace the TODOs and remove unused sections. Commit the summary
+with the version change. After packaging with `-Installer`, preview the release with
+`powershell -File tools/release/release-notes.ps1 -Tag v<version>`.
+The workflow publishes `dist/notes.md` with setup instructions, the summary, grouped
+commits, SHA-256 digests and a history link. A full checkout with tags is required.
+For an older release, pass its tag as both `-Tag` and `-Head` and point `-PackageDir`
+at a directory containing its original package digests in `SHA256SUMS.txt`.
 
 Two updaters read this package:
 
