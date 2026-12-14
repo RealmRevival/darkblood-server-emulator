@@ -116,175 +116,38 @@ impl Launcher {
     }
 
     fn changelog(&self, t: &Theme, cx: &mut Context<Self>) -> Div {
-        let total = self.commits.len();
-        let total_pages = total.div_ceil(COMMITS_PER_PAGE).max(1);
-        let page = self.page.min(total_pages - 1);
-        let start = page * COMMITS_PER_PAGE;
-        let end = (start + COMMITS_PER_PAGE).min(total);
-        let mut list = div()
-            .id("changelog-list")
-            .flex_1()
-            .min_h_0()
-            .overflow_y_scroll()
-            .track_scroll(&self.changelog_scroll)
-            .on_scroll_wheel(cx.listener(|_, _, _, cx| cx.notify()))
-            .p(px(8.))
-            .flex()
-            .flex_col()
-            .gap(px(6.));
-        if self.commits.is_empty() {
-            list = list.child(
-                div()
-                    .p(px(4.))
-                    .text_size(px(12.))
-                    .text_color(rgb(t.err))
-                    .child("Could not load commits (no Git history next to the launcher)."),
-            );
-        }
-        for commit in &self.commits[start..end] {
-            list = list.child(
-                list_row(t)
-                    .flex_none()
-                    .child(
-                        div()
-                            .flex()
-                            .items_center()
-                            .gap(px(8.))
-                            .child(commit_badge(t, &commit.kind, &commit.scope))
-                            .child(div().flex_1())
-                            .child(
-                                div()
-                                    .text_size(px(11.))
-                                    .text_color(rgb(t.text_muted))
-                                    .child(commit.date.clone()),
-                            )
-                            .child(
-                                div()
-                                    .text_size(px(11.))
-                                    .text_color(rgb(t.link))
-                                    .underline()
-                                    .child(commit.hash.clone()),
-                            ),
-                    )
-                    .child(
-                        div()
-                            .text_size(px(12.5))
-                            .font_weight(FontWeight::BOLD)
-                            .text_color(rgb(t.text_main))
-                            .child(commit.summary.clone()),
-                    )
-                    .child(
-                        div()
-                            .text_size(px(11.))
-                            .text_color(rgb(t.text_muted))
-                            .child(format!("by {}", commit.author)),
-                    ),
-            );
-        }
-        let mut pager = div().flex().items_center().gap(px(4.)).child(
-            page_button(t, "page-prev", "\u{2039}", false, page == 0).on_click(cx.listener(
-                |view, _, _, cx| {
-                    view.page = view.page.saturating_sub(1);
-                    view.changelog_scroll.set_offset(point(px(0.), px(0.)));
-                    cx.notify();
+        let actions = vec![
+            header_button(
+                t,
+                "check-updates",
+                if self.updating {
+                    "Updating...".to_string()
+                } else if let Some(ref rel) = self.available_update {
+                    format!("Install {}", rel.tag)
+                } else {
+                    "Check Updates".to_string()
                 },
-            )),
-        );
-        for (slot, entry) in page_window(page, total_pages).into_iter().enumerate() {
-            pager = pager.child(match entry {
-                Some(target) => page_button(
-                    t,
-                    ("page", target),
-                    (target + 1).to_string(),
-                    target == page,
-                    false,
-                )
-                .on_click(cx.listener(move |view, _, _, cx| {
-                    view.page = target;
-                    view.changelog_scroll.set_offset(point(px(0.), px(0.)));
-                    cx.notify();
-                })),
-                None => page_button(t, ("page-gap", slot), "\u{2026}", false, true),
-            });
-        }
-        pager = pager.child(
-            page_button(t, "page-next", "\u{203A}", false, page + 1 >= total_pages).on_click(
-                cx.listener(move |view, _, _, cx| {
-                    if view.page + 1 < total_pages {
-                        view.page += 1;
-                        view.changelog_scroll.set_offset(point(px(0.), px(0.)));
-                        cx.notify();
-                    }
-                }),
-            ),
-        );
-        card(t)
-            .flex_1()
-            .min_w_0()
-            .h_full()
-            .child(
-                card_header(t, "RELEASE CHANGELOG")
-                    .child(
-                        div()
-                            .text_size(px(11.5))
-                            .text_color(rgb(t.text_muted))
-                            .child(format!("({}, {total})", self.branch)),
-                    )
-                    .child(div().flex_1())
-                    .child(
-                        header_button(
-                            t,
-                            "check-updates",
-                            if self.updating {
-                                "Updating...".to_string()
-                            } else if let Some(ref rel) = self.available_update {
-                                format!("Install {}", rel.tag)
-                            } else {
-                                "Check Updates".to_string()
-                            },
-                        )
-                        .on_click(cx.listener(|view, _, _, cx| view.check_or_install_update(cx))),
-                    )
-                    .child(
-                        header_button(t, "refresh-changelog", "Refresh")
-                            .on_click(cx.listener(|view, _, _, cx| view.refresh_changelog(cx))),
-                    ),
             )
-            .child(
-                div()
-                    .flex_1()
-                    .min_h_0()
-                    .flex()
-                    .flex_row()
-                    .child(list)
-                    .child(vertical_scrollbar(
-                        t,
-                        "changelog-scrollbar",
-                        self.changelog_scroll.clone(),
-                    )),
-            )
-            .child(
-                div()
-                    .flex_none()
-                    .h(px(36.))
-                    .px(px(10.))
-                    .bg(rgb(t.bg_card_alt))
-                    .border_t_1()
-                    .border_color(rgb(t.border))
-                    .flex()
-                    .items_center()
-                    .justify_between()
-                    .child(pager)
-                    .child(
-                        div()
-                            .text_size(px(11.5))
-                            .text_color(rgb(t.text_muted))
-                            .child(format!(
-                                "Page {}/{total_pages}  \u{2022}  {total} changes",
-                                page + 1
-                            )),
-                    ),
-            )
+            .on_click(cx.listener(|view, _, _, cx| view.check_or_install_update(cx)))
+            .into_any_element(),
+            header_button(t, "refresh-changelog", "Refresh")
+                .on_click(cx.listener(|view, _, _, cx| view.refresh_changelog(cx)))
+                .into_any_element(),
+        ];
+        emu_launcher_ui::changelog_card(
+            t,
+            &self.branch,
+            &self.commits,
+            self.page,
+            COMMITS_PER_PAGE,
+            &self.changelog_scroll,
+            actions,
+            |view, next_page, cx| {
+                view.page = next_page;
+                cx.notify();
+            },
+            cx,
+        )
     }
 
     fn server_card(&self, t: &Theme, cx: &mut Context<Self>) -> Div {
