@@ -3,7 +3,7 @@ param(
     [Parameter(Mandatory = $true)][string]$Tag,
     [string]$PackageDir = 'dist',
     [string]$Head = 'HEAD',
-    [string]$Repository = 'saitatter/darkblood-server-emulator'
+    [string]$Repository = 'RealmRevival/darkblood-server-emulator'
 )
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8

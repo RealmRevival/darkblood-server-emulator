@@ -2,8 +2,8 @@
 
 [Datasheet coverage](docs/DATASHEETS.md) tracks every gameplay TSV and dictionary load sections, including repeated calls.
 
-[![CI](https://github.com/saitatter/darkblood-server-emulator/actions/workflows/ci.yml/badge.svg)](https://github.com/saitatter/darkblood-server-emulator/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/saitatter/darkblood-server-emulator?include_prereleases&label=release)](https://github.com/saitatter/darkblood-server-emulator/releases)
+[![CI](https://github.com/RealmRevival/darkblood-server-emulator/actions/workflows/ci.yml/badge.svg)](https://github.com/RealmRevival/darkblood-server-emulator/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/RealmRevival/darkblood-server-emulator?include_prereleases&label=release)](https://github.com/RealmRevival/darkblood-server-emulator/releases)
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
 
 An open-source server emulator, client hook and launcher that lets the original **Dark Blood Online** Steam client (build `1.6.5#0`) play offline or over a LAN.
@@ -13,7 +13,7 @@ An open-source server emulator, client hook and launcher that lets the original 
 ## Install
 
 1. You need the Dark Blood Online Steam client ([supported build](#supported-client)); no game files are included.
-2. Download the latest [release](https://github.com/saitatter/darkblood-server-emulator/releases): the installer (`DarkBlood-Emulator-<version>-windows-x64-setup.exe`, per-user, no administrator rights) or the portable zip (`DarkBlood-Emulator-<version>-windows-x64-portable.zip`, unpack anywhere writable). Python is not needed. The launcher shows the bundled release changelog offline.
+2. Download the latest [release](https://github.com/RealmRevival/darkblood-server-emulator/releases): the installer (`DarkBlood-Emulator-<version>-windows-x64-setup.exe`, per-user, no administrator rights) or the portable zip (`DarkBlood-Emulator-<version>-windows-x64-portable.zip`, unpack anywhere writable). Python is not needed. The launcher shows the bundled release changelog offline.
 3. Start `DarkBloodLauncher.exe` and select your client folder; the launcher checks the client's SHA-256.
 4. Start the local server, choose your patches, and press **Play**. The launcher deploys the client hook (`steam_api.dll`) and can start 1 to 4 clients.
 

@@ -1,5 +1,7 @@
 # Research status and handoff
 
+RealmRevival now hosts the project and shared libraries. Keep the old GitHub namespace unused so installed launchers can follow redirects.
+
 Run cargo run --release --locked -p darkblood-assets --example load_bench for 11 warm samples or use the perf PR label. The median excludes destruction.
 
 Release checks run independently before packaging. Manual builds default to artifacts and version tag pushes still publish.

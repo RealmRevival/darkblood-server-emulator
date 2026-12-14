@@ -1357,12 +1357,12 @@ dependencies = [
 [[package]]
 name = "emu-assets"
 version = "0.1.0"
-source = "git+https://github.com/saitatter/emu-assets.git?rev=9cb999064e3206562d3f23680e7b06cac1eb4dff#9cb999064e3206562d3f23680e7b06cac1eb4dff"
+source = "git+https://github.com/RealmRevival/emu-assets.git?rev=9cb999064e3206562d3f23680e7b06cac1eb4dff#9cb999064e3206562d3f23680e7b06cac1eb4dff"
 
 [[package]]
 name = "emu-launcher-core"
 version = "0.4.5"
-source = "git+https://github.com/saitatter/emu-launcher.git?rev=02b5d84d541538fda7d8a1a341043177cbeb126b#02b5d84d541538fda7d8a1a341043177cbeb126b"
+source = "git+https://github.com/RealmRevival/emu-launcher.git?rev=02b5d84d541538fda7d8a1a341043177cbeb126b#02b5d84d541538fda7d8a1a341043177cbeb126b"
 dependencies = [
  "semver",
  "serde",
@@ -1375,7 +1375,7 @@ dependencies = [
 [[package]]
 name = "emu-launcher-ui"
 version = "0.4.5"
-source = "git+https://github.com/saitatter/emu-launcher.git?rev=02b5d84d541538fda7d8a1a341043177cbeb126b#02b5d84d541538fda7d8a1a341043177cbeb126b"
+source = "git+https://github.com/RealmRevival/emu-launcher.git?rev=02b5d84d541538fda7d8a1a341043177cbeb126b#02b5d84d541538fda7d8a1a341043177cbeb126b"
 dependencies = [
  "emu-launcher-core",
  "gpui",
@@ -1385,7 +1385,7 @@ dependencies = [
 [[package]]
 name = "emu-runtime"
 version = "0.1.0"
-source = "git+https://github.com/saitatter/emu-runtime.git?rev=19944d6760fcd320c8b451bf57e322462b5ec409#19944d6760fcd320c8b451bf57e322462b5ec409"
+source = "git+https://github.com/RealmRevival/emu-runtime.git?rev=19944d6760fcd320c8b451bf57e322462b5ec409#19944d6760fcd320c8b451bf57e322462b5ec409"
 dependencies = [
  "tokio",
 ]
@@ -1393,12 +1393,12 @@ dependencies = [
 [[package]]
 name = "emu-telemetry"
 version = "0.1.0"
-source = "git+https://github.com/saitatter/emu-telemetry.git?rev=47731bacf3ea80f828c4e114f43da4e26b4bc8da#47731bacf3ea80f828c4e114f43da4e26b4bc8da"
+source = "git+https://github.com/RealmRevival/emu-telemetry.git?rev=47731bacf3ea80f828c4e114f43da4e26b4bc8da#47731bacf3ea80f828c4e114f43da4e26b4bc8da"
 
 [[package]]
 name = "emu-testkit"
 version = "0.1.0"
-source = "git+https://github.com/saitatter/emu-testkit.git?rev=eefe58dbb23372d80474e74df801198ab24c6c24#eefe58dbb23372d80474e74df801198ab24c6c24"
+source = "git+https://github.com/RealmRevival/emu-testkit.git?rev=eefe58dbb23372d80474e74df801198ab24c6c24#eefe58dbb23372d80474e74df801198ab24c6c24"
 dependencies = [
  "tokio",
 ]

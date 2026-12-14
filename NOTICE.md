@@ -1,7 +1,7 @@
 # Additional terms (GNU AGPL-3.0, section 7)
 
 Copyright (C) 2026 saitatter and the Dark Blood server emulator contributors.
-Source: <https://github.com/saitatter/darkblood-server-emulator>
+Source: <https://github.com/RealmRevival/darkblood-server-emulator>
 
 This program is licensed under the GNU Affero General Public License, version 3
 ([LICENSE](LICENSE)), supplemented by the following additional terms, which section
@@ -12,7 +12,7 @@ every work based on it, modified or not.
 
 The server displays this Appropriate Legal Notice and author attribution to its users:
 
-> Dark Blood Server Emulator by saitatter - github.com/saitatter/darkblood-server-emulator
+> Dark Blood Server Emulator by saitatter - github.com/RealmRevival/darkblood-server-emulator
 
 It is sent as a `[Server]` chat line sent on the first town load of every connection (`crates/server/src/handlers/life/mod.rs` (`server_banner`)).
 

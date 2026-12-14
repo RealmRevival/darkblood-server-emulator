@@ -40,7 +40,7 @@ Bind all endpoints before launching tasks. Keep connections under the server sup
 The server, tools and launcher are Rust, like `tera-server-emulator`; the Python server was ported handler by handler and retired (ROADMAP P10). The Python reference lives only in git history (`origin/main` before the port merge).
 
 - Crates: `crates/{crypto,codegen,protocol,assets,database,server,tools,launcher}`.
-- The launcher (`crates/launcher`) is built on the shared [`emu-launcher`](https://github.com/saitatter/emu-launcher) kit (`emu-launcher-core` and `emu-launcher-ui` from crates.io; bump the version after a kit release, and use a local `[patch.crates-io]` override to work on both). The option schema `assets/launcher/options.json` is shared by the launcher and the server.
+- The launcher (`crates/launcher`) is built on the shared [`emu-launcher`](https://github.com/RealmRevival/emu-launcher) kit (`emu-launcher-core` and `emu-launcher-ui` from crates.io; bump the version after a kit release, and use a local `[patch.crates-io]` override to work on both). The option schema `assets/launcher/options.json` is shared by the launcher and the server.
 - Python remains only in the reverse-engineering helpers under `tools/reverse/`.
 - Verify every change with the CI set: `cargo run -p darkblood-codegen --locked -- --check`, `cargo fmt --all -- --check`, `cargo test --workspace --locked`, `cargo clippy --workspace --all-targets --locked -- -D warnings`, and `cargo run -p darkblood-tools --locked -- verify-assets`.
 

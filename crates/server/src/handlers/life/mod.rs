@@ -152,7 +152,7 @@ fn server_banner() -> darkblood_protocol::messages::social::ChatAck {
         result: 0,
         channel: 1,
         sender: "[Server]".to_owned(),
-        message: "Dark Blood Server Emulator by saitatter - github.com/saitatter/darkblood-server-emulator".to_owned(),
+        message: "Dark Blood Server Emulator by saitatter - github.com/RealmRevival/darkblood-server-emulator".to_owned(),
         ..Default::default()
     }
 }

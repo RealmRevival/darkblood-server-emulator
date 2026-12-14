@@ -1,5 +1,7 @@
 # Roadmap — Dark Blood Offline Server Emulator
 
+- [x] RealmRevival now hosts the project and shared libraries. Keep the old GitHub namespace unused so installed launchers can follow redirects.
+
 - [x] Run cargo run --release --locked -p darkblood-assets --example load_bench for 11 warm samples or use the perf PR label. The median excludes destruction.
 
 - [x] Release checks run independently before packaging. Manual builds default to artifacts and version tag pushes still publish.
@@ -166,7 +168,7 @@ progress table and [`docs/UNMAPPED_FIELDS.md`](docs/UNMAPPED_FIELDS.md).
 
 ### Rust port (P10)
 The project has completed its migration from Python to Rust on `feat/rust-port`, following `tera-server-emulator`. The Python server (`src/darkblood/`, `run_server.py`), Python test suite (`tests/`), Python launcher (`tools/launcher/`), and Python message codegen (`tools/codegen/gen_messages.py`) have been retired.
-- [x] Launcher: `crates/launcher` (`darkblood-launcher`) on the shared [`emu-launcher`](https://github.com/saitatter/emu-launcher) kit, launching `darkblood-server.exe` directly and showing the packaged changelog in portable releases.
+- [x] Launcher: `crates/launcher` (`darkblood-launcher`) on the shared [`emu-launcher`](https://github.com/RealmRevival/emu-launcher) kit, launching `darkblood-server.exe` directly and showing the packaged changelog in portable releases.
 - [x] Rust workspace (`crates/{crypto,codegen,protocol,assets,database,server,tools,launcher}`): all 388 former Python handlers ported 1:1 into domain modules (`handlers/*`, shared logic in `game/`), with no fallback ACK table left, 906 generated structs across 18 domains, SQLite persistence (`rusqlite` bundled), JPK archive CLI, and pure-Rust CI (`.github/workflows/ci.yml`).
 - [x] `feat/rust-port` merged into `main` (2026-12-11); work continues on `main`.
 - [ ] Live client (`DarkBlood.exe`) verification against `darkblood-server.exe`.

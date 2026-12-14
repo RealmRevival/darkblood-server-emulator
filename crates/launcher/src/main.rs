@@ -728,7 +728,7 @@ impl Drop for Launcher {
 /// package `DarkBlood-Emulator-<version>-windows-x64-portable.zip` to match.
 fn update_source() -> emu_launcher_core::update::UpdateSource {
     emu_launcher_core::update::UpdateSource {
-        repository: "saitatter/darkblood-server-emulator".into(),
+        repository: "RealmRevival/darkblood-server-emulator".into(),
         package: "DarkBlood-Emulator".into(),
         prereleases: true,
     }
