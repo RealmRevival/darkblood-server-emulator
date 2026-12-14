@@ -19,5 +19,5 @@ rust-version = "1.100"
 
 # Git override for upcoming emu-launcher v0.5 changes (switch back to crates.io once v0.5.0 is released).
 [patch.crates-io]
-emu-launcher-core = { git = "https://github.com/RealmRevival/emu-launcher.git", rev = "02b5d84d541538fda7d8a1a341043177cbeb126b" }
-emu-launcher-ui = { git = "https://github.com/RealmRevival/emu-launcher.git", rev = "02b5d84d541538fda7d8a1a341043177cbeb126b" }
+emu-launcher-core = { git = "https://github.com/RealmRevival/emu-launcher.git", rev = "50d42851c7e494062f92149bfe771eaaf7f61a34" }
+emu-launcher-ui = { git = "https://github.com/RealmRevival/emu-launcher.git", rev = "50d42851c7e494062f92149bfe771eaaf7f61a34" }

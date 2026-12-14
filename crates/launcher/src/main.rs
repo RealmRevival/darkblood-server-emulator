@@ -8,7 +8,6 @@
 mod client;
 mod config;
 mod gm;
-mod release_changelog;
 mod ui;
 
 use client::win;
@@ -573,7 +572,9 @@ impl Launcher {
         let executor = cx.background_executor().clone();
         cx.spawn(async move |view, cx| {
             let (branch, commits) = executor
-                .spawn(async move { release_changelog::load(&root, CHANGELOG_LIMIT) })
+                .spawn(async move {
+                    emu_launcher_core::changelog::load_changelog(&root, CHANGELOG_LIMIT)
+                })
                 .await;
             let _ = view.update(cx, |view, cx| {
                 view.branch = branch;

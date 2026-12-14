@@ -7,45 +7,12 @@
 
 use std::sync::Arc;
 
-use serde::{Deserialize, Serialize};
+use emu_gm_bridge::{GmCommandReply, GmCommandRequest, OnlinePlayer, ServerStatus};
 use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
 use tokio::net::TcpStream;
 
 use crate::handlers::gm::bridge::{LIVE_COMMANDS, execute_gm_command};
 use crate::state::ServerState;
-
-#[derive(Deserialize)]
-struct GmCommandRequest {
-    #[serde(default)]
-    player: String,
-    #[serde(default)]
-    char_id: Option<i64>,
-    #[serde(default)]
-    command: String,
-}
-
-#[derive(Serialize)]
-struct BridgePlayer {
-    name: String,
-    char_id: i64,
-    level: i32,
-    client_port: u16,
-    active_quests: Vec<String>,
-    completed_quests: Vec<String>,
-}
-
-#[derive(Serialize)]
-struct StatusResponse {
-    server: &'static str,
-    players: Vec<BridgePlayer>,
-    live_commands: Vec<&'static str>,
-}
-
-#[derive(Serialize)]
-struct CommandResponse {
-    ok: bool,
-    message: String,
-}
 
 async fn write_http_json(
     write_half: &mut tokio::net::tcp::OwnedWriteHalf,
@@ -92,7 +59,7 @@ pub async fn handle_gm_connection(stream: TcpStream, state: Arc<ServerState>) {
         return;
     }
 
-    let players: Vec<BridgePlayer> = state
+    let players: Vec<OnlinePlayer> = state
         .online
         .read()
         .values()
@@ -121,7 +88,7 @@ pub async fn handle_gm_connection(stream: TcpStream, state: Arc<ServerState>) {
                     (active, done)
                 })
                 .unwrap_or_default();
-            BridgePlayer {
+            OnlinePlayer {
                 name: p.name.clone(),
                 char_id: p.char_id,
                 level: i32::from(p.level),
@@ -134,10 +101,10 @@ pub async fn handle_gm_connection(stream: TcpStream, state: Arc<ServerState>) {
 
     match (method, path) {
         ("GET", "/api/status") => {
-            let resp = StatusResponse {
-                server: "DarkBlood",
+            let resp = ServerStatus {
+                server: "DarkBlood".into(),
                 players,
-                live_commands: LIVE_COMMANDS.to_vec(),
+                live_commands: LIVE_COMMANDS.iter().map(|&s| s.to_owned()).collect(),
             };
             if let Ok(json) = serde_json::to_string(&resp) {
                 write_http_json(&mut write_half, "200 OK", &json).await;
@@ -156,25 +123,23 @@ pub async fn handle_gm_connection(stream: TcpStream, state: Arc<ServerState>) {
                         req.player
                     };
                     let (ok, message) = execute_gm_command(&state, &target, &req.command);
-                    if let Ok(json) = serde_json::to_string(&CommandResponse { ok, message }) {
+                    if let Ok(json) = serde_json::to_string(&GmCommandReply { ok, message }) {
                         write_http_json(&mut write_half, "200 OK", &json).await;
                     }
                 }
                 Err(e) => {
-                    if let Ok(json) = serde_json::to_string(&CommandResponse {
-                        ok: false,
-                        message: format!("Invalid JSON body: {e}"),
-                    }) {
+                    if let Ok(json) = serde_json::to_string(&GmCommandReply::err(format!(
+                        "Invalid JSON body: {e}"
+                    ))) {
                         write_http_json(&mut write_half, "400 Bad Request", &json).await;
                     }
                 }
             }
         }
         _ => {
-            if let Ok(json) = serde_json::to_string(&CommandResponse {
-                ok: false,
-                message: format!("Not found: {method} {path}"),
-            }) {
+            if let Ok(json) =
+                serde_json::to_string(&GmCommandReply::err(format!("Not found: {method} {path}")))
+            {
                 write_http_json(&mut write_half, "404 Not Found", &json).await;
             }
         }
