@@ -7,12 +7,30 @@
 
 use std::sync::Arc;
 
-use emu_gm_bridge::{GmCommandReply, GmCommandRequest, OnlinePlayer, ServerStatus};
+use emu_gm_bridge::{GmCommandReply, GmCommandRequest};
+use serde::Serialize;
 use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
 use tokio::net::TcpStream;
 
 use crate::handlers::gm::bridge::{LIVE_COMMANDS, execute_gm_command};
 use crate::state::ServerState;
+
+#[derive(Serialize)]
+struct BridgePlayer {
+    name: String,
+    char_id: i64,
+    level: i32,
+    client_port: u16,
+    active_quests: Vec<String>,
+    completed_quests: Vec<String>,
+}
+
+#[derive(Serialize)]
+struct StatusResponse {
+    server: &'static str,
+    players: Vec<BridgePlayer>,
+    live_commands: Vec<&'static str>,
+}
 
 async fn write_http_json(
     write_half: &mut tokio::net::tcp::OwnedWriteHalf,
@@ -59,7 +77,7 @@ pub async fn handle_gm_connection(stream: TcpStream, state: Arc<ServerState>) {
         return;
     }
 
-    let players: Vec<OnlinePlayer> = state
+    let players: Vec<BridgePlayer> = state
         .online
         .read()
         .values()
@@ -88,7 +106,7 @@ pub async fn handle_gm_connection(stream: TcpStream, state: Arc<ServerState>) {
                     (active, done)
                 })
                 .unwrap_or_default();
-            OnlinePlayer {
+            BridgePlayer {
                 name: p.name.clone(),
                 char_id: p.char_id,
                 level: i32::from(p.level),
@@ -101,10 +119,10 @@ pub async fn handle_gm_connection(stream: TcpStream, state: Arc<ServerState>) {
 
     match (method, path) {
         ("GET", "/api/status") => {
-            let resp = ServerStatus {
-                server: "DarkBlood".into(),
+            let resp = StatusResponse {
+                server: "DarkBlood",
                 players,
-                live_commands: LIVE_COMMANDS.iter().map(|&s| s.to_owned()).collect(),
+                live_commands: LIVE_COMMANDS.to_vec(),
             };
             if let Ok(json) = serde_json::to_string(&resp) {
                 write_http_json(&mut write_half, "200 OK", &json).await;

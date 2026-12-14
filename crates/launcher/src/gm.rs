@@ -3,12 +3,39 @@
 //! bridge (JSON lines on 127.0.0.1:9402) and the hook's in-client channel.
 
 use crate::win;
-pub use emu_launcher_core::gm_bridge::{OnlinePlayer, ServerStatus};
 use emu_launcher_core::{
     gm::{Delivery, GmCommand, GmParam},
     gm_bridge::{GmBridgeClient, GmCommandReply, GmCommandRequest},
 };
+use serde::Deserialize;
 use std::{io, path::Path, time::Duration};
+
+/// Dark Blood–specific online character entry reported by `GET /api/status`.
+#[derive(Clone, Debug, Default, Deserialize, PartialEq, Eq)]
+pub struct OnlinePlayer {
+    pub name: String,
+    #[serde(default)]
+    pub char_id: i64,
+    #[serde(default)]
+    pub level: i32,
+    #[serde(default)]
+    pub client_port: u16,
+    #[serde(default)]
+    pub active_quests: Vec<String>,
+    #[serde(default)]
+    pub completed_quests: Vec<String>,
+}
+
+/// Dark Blood–specific status payload returned by `GET /api/status`.
+#[derive(Clone, Debug, Default, Deserialize, PartialEq, Eq)]
+pub struct ServerStatus {
+    #[serde(default)]
+    pub server: String,
+    #[serde(default)]
+    pub players: Vec<OnlinePlayer>,
+    #[serde(default)]
+    pub live_commands: Vec<String>,
+}
 
 const BRIDGE_PORT: u16 = 9402;
 const BRIDGE_TIMEOUT: Duration = Duration::from_millis(2500);
@@ -492,7 +519,7 @@ pub fn load_catalog(path: &Path) -> Vec<GmCommand> {
 }
 
 pub fn status() -> io::Result<ServerStatus> {
-    bridge_client().status()
+    bridge_client().status_as()
 }
 
 /// Build live dropdown choices for quest GM commands (`%questclear`, `%questcancel`),
