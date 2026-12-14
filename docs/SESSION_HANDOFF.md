@@ -1,5 +1,7 @@
 # Session handoff — 2026-12-13
 
+Pinned emu-reporting for playtest pagination and datasheet coverage. Summary output matched all existing register pages on isolated copies. Game data and labels remain local.
+
 Added repository-wide CODEOWNERS coverage for maintainer review of pull requests to main.
 
 Retired the Python launcher screenshots. The install guide now explains when the Rust launcher applies client patches and server options.

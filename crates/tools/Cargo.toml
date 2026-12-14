@@ -14,3 +14,6 @@ darkblood-protocol = { path = "../protocol" }
 darkblood-server = { path = "../server" }
 flate2 = "1"
 tokio = { version = "1", features = ["rt-multi-thread", "macros"] }
+
+[dev-dependencies]
+emu-reporting = { git = "https://github.com/RealmRevival/emu-reporting.git", rev = "754344af4abf4d898f16961b6e2a984675f80149" }

@@ -1187,6 +1187,7 @@ dependencies = [
  "darkblood-database",
  "darkblood-protocol",
  "darkblood-server",
+ "emu-reporting",
  "flate2",
  "tokio",
 ]
@@ -1381,6 +1382,11 @@ dependencies = [
  "gpui",
  "windows-sys 0.61.2",
 ]
+
+[[package]]
+name = "emu-reporting"
+version = "0.1.0"
+source = "git+https://github.com/RealmRevival/emu-reporting.git?rev=754344af4abf4d898f16961b6e2a984675f80149#754344af4abf4d898f16961b6e2a984675f80149"
 
 [[package]]
 name = "emu-runtime"
