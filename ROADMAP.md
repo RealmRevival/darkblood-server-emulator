@@ -1,5 +1,7 @@
 # Roadmap — Dark Blood Offline Server Emulator
 
+- [x] Added repository-wide CODEOWNERS coverage for maintainer review of pull requests to main.
+
 - [x] Retired the Python launcher screenshots. The install guide now explains when the Rust launcher applies client patches and server options.
 
 - [x] RealmRevival now hosts the project and shared libraries. Keep the old GitHub namespace unused so installed launchers can follow redirects.

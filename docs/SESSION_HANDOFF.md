@@ -1,5 +1,7 @@
 # Session handoff — 2026-12-13
 
+Added repository-wide CODEOWNERS coverage for maintainer review of pull requests to main.
+
 Retired the Python launcher screenshots. The install guide now explains when the Rust launcher applies client patches and server options.
 
 RealmRevival now hosts the project and shared libraries. Keep the old GitHub namespace unused so installed launchers can follow redirects.
