@@ -19,16 +19,7 @@ An open-source server emulator, client hook and launcher that lets the original 
 
 The launcher updates itself from GitHub Releases, through the installer or over the portable folder, and keeps your characters and settings. Updating from v0.7.0-alpha or earlier (Python launcher) moves the install to the Rust build; then run `Migrate-Python-Characters.cmd` in the install folder (or `darkblood-tools migrate-python-db`) to bring your characters, guilds and mail over. See the [v0.8.0-alpha notes](docs/releases/v0.8.0-alpha.md).
 
-![Dark Blood launcher: News & Server](docs/images/launcher_news_server.png)
-
-<details>
-<summary><b>The Patches & Hacks page</b></summary>
-
-Individual client hooks (`client_hook/patches/*.c`) and server toggles: borderless fullscreen, auto-reconnect to the lobby, 100 ms town peer sync, skip logos and tutorial, adult blood effect, native GM console and diagnostics, without editing INI files by hand.
-
-![Dark Blood launcher: Patches & Hacks](docs/images/launcher_patches_hacks.png)
-
-</details>
+Open **Patches & Hacks** to configure client patches and server options without editing INI files. Client patches take effect when you start a client. Restart the server to apply changes to server options.
 
 ## Status
 
