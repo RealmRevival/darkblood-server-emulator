@@ -4,6 +4,7 @@
 pub mod legacy;
 pub mod mail;
 pub mod models;
+mod relational;
 
 use std::fmt;
 use std::fs;
@@ -113,6 +114,7 @@ impl Database {
     /// Open an isolated in-memory SQLite database (for headless tests).
     pub fn open_in_memory() -> Result<Self, DbError> {
         let conn = Connection::open_in_memory()?;
+        conn.pragma_update(None, "foreign_keys", true)?;
         let db = Self {
             conn: Mutex::new(conn),
         };
@@ -122,96 +124,54 @@ impl Database {
 
     fn init_schema(&self) -> Result<(), DbError> {
         let conn = self.conn.lock();
-        conn.execute_batch(
-            "
-            CREATE TABLE IF NOT EXISTS accounts (
-                uid INTEGER PRIMARY KEY AUTOINCREMENT,
-                name TEXT UNIQUE NOT NULL,
-                data TEXT NOT NULL
-            );
-            CREATE TABLE IF NOT EXISTS characters (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                account TEXT NOT NULL,
-                name TEXT UNIQUE NOT NULL,
-                char_class INTEGER NOT NULL,
-                level INTEGER NOT NULL,
-                data TEXT NOT NULL
-            );
-            CREATE INDEX IF NOT EXISTS idx_characters_account ON characters(account);
-            CREATE TABLE IF NOT EXISTS guilds (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                name TEXT UNIQUE NOT NULL,
-                leader_id INTEGER NOT NULL,
-                data TEXT NOT NULL
-            );
-            CREATE TABLE IF NOT EXISTS castles (
-                code TEXT PRIMARY KEY,
-                owner INTEGER REFERENCES guilds(id) ON DELETE SET NULL,
-                challenger INTEGER REFERENCES guilds(id) ON DELETE SET NULL,
-                breached INTEGER NOT NULL DEFAULT 0,
-                captures INTEGER NOT NULL DEFAULT 0
-            );
-            CREATE TABLE IF NOT EXISTS broker_listings (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                seller_id INTEGER NOT NULL,
-                price INTEGER NOT NULL,
-                data TEXT NOT NULL
-            );
-            ",
-        )?;
-        conn.execute_batch(mail::SCHEMA)?;
+        conn.execute_batch(include_str!("../schema.sql"))?;
         Ok(())
     }
 
     // ---------------------------------------------------------------- Accounts
 
     pub fn ensure_account(&self, name: &str) -> Result<AccountRecord, DbError> {
-        let conn = self.conn.lock();
-        if let Some(json) = conn
+        let mut conn = self.conn.lock();
+        if let Some(uid) = conn
             .query_row(
-                "SELECT data FROM accounts WHERE name = ?1",
+                "SELECT uid FROM accounts WHERE name = ?1",
                 params![name],
-                |row| row.get::<_, String>(0),
+                |row| row.get::<_, i64>(0),
             )
             .optional()?
         {
-            return Ok(serde_json::from_str(&json)?);
+            return relational::read_account(&conn, uid)?
+                .ok_or_else(|| DbError::NotFound(format!("account {name}")));
         }
 
-        let placeholder = AccountRecord::new(0, name.to_owned());
-        let json = serde_json::to_string(&placeholder)?;
-        conn.execute(
-            "INSERT INTO accounts (name, data) VALUES (?1, ?2)",
-            params![name, json],
-        )?;
-        let uid = conn.last_insert_rowid();
-        let mut acc = AccountRecord::new(uid, name.to_owned());
-        acc.uid = uid;
-        let updated = serde_json::to_string(&acc)?;
-        conn.execute(
-            "UPDATE accounts SET data = ?1 WHERE uid = ?2",
-            params![updated, uid],
-        )?;
+        let tx = conn.transaction()?;
+        tx.execute("INSERT INTO accounts (name) VALUES (?1)", params![name])?;
+        let uid = tx.last_insert_rowid();
+        let acc = AccountRecord::new(uid, name.to_owned());
+        relational::write_account(&tx, &acc)?;
+        tx.commit()?;
         Ok(acc)
     }
 
     pub fn save_account(&self, acc: &AccountRecord) -> Result<(), DbError> {
-        let conn = self.conn.lock();
-        let json = serde_json::to_string(acc)?;
-        conn.execute(
-            "UPDATE accounts SET data = ?1 WHERE uid = ?2",
-            params![json, acc.uid],
-        )?;
+        let mut conn = self.conn.lock();
+        let tx = conn.transaction()?;
+        relational::write_account(&tx, acc)?;
+        tx.commit()?;
         Ok(())
     }
 
     pub fn list_accounts(&self) -> Result<Vec<AccountRecord>, DbError> {
         let conn = self.conn.lock();
-        let mut stmt = conn.prepare("SELECT data FROM accounts ORDER BY uid")?;
-        let rows = stmt.query_map([], |row| row.get::<_, String>(0))?;
-        let mut out = Vec::new();
-        for row in rows {
-            out.push(serde_json::from_str(&row?)?);
+        let mut stmt = conn.prepare("SELECT uid FROM accounts ORDER BY uid")?;
+        let uids: Vec<i64> = stmt
+            .query_map([], |row| row.get::<_, i64>(0))?
+            .collect::<Result<_, _>>()?;
+        let mut out = Vec::with_capacity(uids.len());
+        for uid in uids {
+            if let Some(acc) = relational::read_account(&conn, uid)? {
+                out.push(acc);
+            }
         }
         Ok(out)
     }
@@ -221,7 +181,7 @@ impl Database {
     /// Insert a prepared character under a unique (case-insensitive) name; assigns its id.
     pub fn create_character(&self, mut ch: CharacterRecord) -> Result<CharacterRecord, DbError> {
         self.ensure_account(&ch.account)?;
-        let conn = self.conn.lock();
+        let mut conn = self.conn.lock();
         let exists: Option<i64> = conn
             .query_row(
                 "SELECT id FROM characters WHERE LOWER(name) = LOWER(?1)",
@@ -232,85 +192,67 @@ impl Database {
         if exists.is_some() {
             return Err(DbError::DuplicateName(ch.name));
         }
-        conn.execute(
-            "INSERT INTO characters (account, name, char_class, level, data) VALUES (?1, ?2, ?3, ?4, '{}')",
-            params![ch.account, ch.name, i64::from(ch.char_class), i64::from(ch.level)],
-        )?;
-        ch.id = conn.last_insert_rowid();
-        let json = serde_json::to_string(&ch)?;
-        conn.execute(
-            "UPDATE characters SET data = ?1 WHERE id = ?2",
-            params![json, ch.id],
-        )?;
+        let tx = conn.transaction()?;
+        ch.id = relational::insert_character(&tx, &ch)?;
+        tx.commit()?;
         Ok(ch)
     }
 
     pub fn list_characters(&self, account: &str) -> Result<Vec<CharacterRecord>, DbError> {
         let conn = self.conn.lock();
-        let mut stmt =
-            conn.prepare("SELECT data FROM characters WHERE account = ?1 ORDER BY id")?;
-        let rows = stmt.query_map(params![account], |r| r.get::<_, String>(0))?;
-        let mut out = Vec::new();
-        for row in rows {
-            out.push(serde_json::from_str(&row?)?);
+        let mut stmt = conn.prepare("SELECT id FROM characters WHERE account = ?1 ORDER BY id")?;
+        let ids: Vec<i64> = stmt
+            .query_map(params![account], |r| r.get::<_, i64>(0))?
+            .collect::<Result<_, _>>()?;
+        let mut out = Vec::with_capacity(ids.len());
+        for id in ids {
+            if let Some(ch) = relational::read_character(&conn, id)? {
+                out.push(ch);
+            }
         }
         Ok(out)
     }
 
     pub fn all_characters(&self) -> Result<Vec<CharacterRecord>, DbError> {
         let conn = self.conn.lock();
-        let mut stmt = conn.prepare("SELECT data FROM characters ORDER BY id")?;
-        let rows = stmt.query_map([], |r| r.get::<_, String>(0))?;
-        let mut out = Vec::new();
-        for row in rows {
-            out.push(serde_json::from_str(&row?)?);
+        let mut stmt = conn.prepare("SELECT id FROM characters ORDER BY id")?;
+        let ids: Vec<i64> = stmt
+            .query_map([], |r| r.get::<_, i64>(0))?
+            .collect::<Result<_, _>>()?;
+        let mut out = Vec::with_capacity(ids.len());
+        for id in ids {
+            if let Some(ch) = relational::read_character(&conn, id)? {
+                out.push(ch);
+            }
         }
         Ok(out)
     }
 
     pub fn get_character(&self, id: i64) -> Result<Option<CharacterRecord>, DbError> {
         let conn = self.conn.lock();
-        let json: Option<String> = conn
-            .query_row(
-                "SELECT data FROM characters WHERE id = ?1",
-                params![id],
-                |r| r.get(0),
-            )
-            .optional()?;
-        match json {
-            Some(j) => Ok(Some(serde_json::from_str(&j)?)),
-            None => Ok(None),
-        }
+        relational::read_character(&conn, id)
     }
 
     pub fn find_character_by_name(&self, name: &str) -> Result<Option<CharacterRecord>, DbError> {
         let conn = self.conn.lock();
-        let json: Option<String> = conn
+        let id: Option<i64> = conn
             .query_row(
-                "SELECT data FROM characters WHERE LOWER(name) = LOWER(?1)",
+                "SELECT id FROM characters WHERE LOWER(name) = LOWER(?1)",
                 params![name],
                 |r| r.get(0),
             )
             .optional()?;
-        match json {
-            Some(j) => Ok(Some(serde_json::from_str(&j)?)),
+        match id {
+            Some(id) => relational::read_character(&conn, id),
             None => Ok(None),
         }
     }
 
     pub fn save_character(&self, ch: &CharacterRecord) -> Result<(), DbError> {
-        let conn = self.conn.lock();
-        let json = serde_json::to_string(ch)?;
-        conn.execute(
-            "UPDATE characters SET name = ?1, char_class = ?2, level = ?3, data = ?4 WHERE id = ?5",
-            params![
-                ch.name,
-                i64::from(ch.char_class),
-                i64::from(ch.level),
-                json,
-                ch.id
-            ],
-        )?;
+        let mut conn = self.conn.lock();
+        let tx = conn.transaction()?;
+        relational::write_character(&tx, ch)?;
+        tx.commit()?;
         Ok(())
     }
 
@@ -319,11 +261,7 @@ impl Database {
         let mut conn = self.conn.lock();
         let tx = conn.transaction()?;
         for ch in chars {
-            let json = serde_json::to_string(ch)?;
-            tx.execute(
-                "UPDATE characters SET name = ?1, char_class = ?2, level = ?3, data = ?4 WHERE id = ?5",
-                params![ch.name, i64::from(ch.char_class), i64::from(ch.level), json, ch.id],
-            )?;
+            relational::write_character(&tx, ch)?;
         }
         tx.commit()?;
         Ok(())
@@ -337,20 +275,8 @@ impl Database {
     ) -> Result<(), DbError> {
         let mut conn = self.conn.lock();
         let tx = conn.transaction()?;
-        tx.execute(
-            "UPDATE accounts SET data = ?1 WHERE uid = ?2",
-            params![serde_json::to_string(acc)?, acc.uid],
-        )?;
-        tx.execute(
-            "UPDATE characters SET name = ?1, char_class = ?2, level = ?3, data = ?4 WHERE id = ?5",
-            params![
-                ch.name,
-                i64::from(ch.char_class),
-                i64::from(ch.level),
-                serde_json::to_string(ch)?,
-                ch.id
-            ],
-        )?;
+        relational::write_account(&tx, acc)?;
+        relational::write_character(&tx, ch)?;
         tx.commit()?;
         Ok(())
     }
@@ -365,7 +291,7 @@ impl Database {
 
     /// Insert a guild under a unique name (assigns its id); `None` when the name is taken.
     pub fn create_guild(&self, mut g: GuildRecord) -> Result<Option<GuildRecord>, DbError> {
-        let conn = self.conn.lock();
+        let mut conn = self.conn.lock();
         let exists: Option<i64> = conn
             .query_row(
                 "SELECT id FROM guilds WHERE LOWER(name) = LOWER(?1)",
@@ -376,15 +302,9 @@ impl Database {
         if exists.is_some() {
             return Ok(None);
         }
-        conn.execute(
-            "INSERT INTO guilds (name, leader_id, data) VALUES (?1, ?2, '{}')",
-            params![g.name, g.master_id],
-        )?;
-        g.id = conn.last_insert_rowid();
-        conn.execute(
-            "UPDATE guilds SET data = ?1 WHERE id = ?2",
-            params![serde_json::to_string(&g)?, g.id],
-        )?;
+        let tx = conn.transaction()?;
+        g.id = relational::insert_guild(&tx, &g)?;
+        tx.commit()?;
         Ok(Some(g))
     }
 
@@ -409,39 +329,23 @@ impl Database {
         let mut conn = self.conn.lock();
         let tx = conn.transaction()?;
         for ch in chars {
-            tx.execute(
-                "UPDATE characters SET name = ?1, char_class = ?2, level = ?3, data = ?4 WHERE id = ?5",
-                params![ch.name, i64::from(ch.char_class), i64::from(ch.level), serde_json::to_string(ch)?, ch.id],
-            )?;
+            relational::write_character(&tx, ch)?;
         }
-        tx.execute(
-            "UPDATE guilds SET name = ?1, leader_id = ?2, data = ?3 WHERE id = ?4",
-            params![g.name, g.master_id, serde_json::to_string(g)?, g.id],
-        )?;
+        relational::write_guild(&tx, g)?;
         tx.commit()?;
         Ok(())
     }
 
     pub fn get_guild(&self, id: i64) -> Result<Option<GuildRecord>, DbError> {
         let conn = self.conn.lock();
-        let json: Option<String> = conn
-            .query_row("SELECT data FROM guilds WHERE id = ?1", params![id], |r| {
-                r.get(0)
-            })
-            .optional()?;
-        match json {
-            Some(j) => Ok(Some(serde_json::from_str(&j)?)),
-            None => Ok(None),
-        }
+        relational::read_guild(&conn, id)
     }
 
     pub fn save_guild(&self, g: &GuildRecord) -> Result<(), DbError> {
-        let conn = self.conn.lock();
-        let json = serde_json::to_string(g)?;
-        conn.execute(
-            "UPDATE guilds SET name = ?1, leader_id = ?2, data = ?3 WHERE id = ?4",
-            params![g.name, g.master_id, json, g.id],
-        )?;
+        let mut conn = self.conn.lock();
+        let tx = conn.transaction()?;
+        relational::write_guild(&tx, g)?;
+        tx.commit()?;
         Ok(())
     }
 
@@ -493,37 +397,18 @@ impl Database {
         mut listing: BrokerListingRecord,
     ) -> Result<BrokerListingRecord, DbError> {
         let conn = self.conn.lock();
-        let json = serde_json::to_string(&listing)?;
-        conn.execute(
-            "INSERT INTO broker_listings (seller_id, price, data) VALUES (?1, ?2, ?3)",
-            params![listing.seller_id, listing.price, json],
-        )?;
-        listing.id = conn.last_insert_rowid();
-        let json = serde_json::to_string(&listing)?;
-        conn.execute(
-            "UPDATE broker_listings SET data = ?1 WHERE id = ?2",
-            params![json, listing.id],
-        )?;
+        listing.id = relational::insert_broker_listing(&conn, &listing)?;
         Ok(listing)
     }
 
     pub fn update_broker_listing(&self, listing: &BrokerListingRecord) -> Result<(), DbError> {
-        self.conn.lock().execute(
-            "UPDATE broker_listings SET price = ?1, data = ?2 WHERE id = ?3",
-            params![listing.price, serde_json::to_string(listing)?, listing.id],
-        )?;
-        Ok(())
+        let conn = self.conn.lock();
+        relational::update_broker_listing(&conn, listing)
     }
 
     pub fn list_broker(&self) -> Result<Vec<BrokerListingRecord>, DbError> {
         let conn = self.conn.lock();
-        let mut stmt = conn.prepare("SELECT data FROM broker_listings ORDER BY id")?;
-        let rows = stmt.query_map([], |r| r.get::<_, String>(0))?;
-        let mut out = Vec::new();
-        for row in rows {
-            out.push(serde_json::from_str(&row?)?);
-        }
-        Ok(out)
+        relational::list_broker(&conn)
     }
 
     pub fn remove_broker_listing(&self, id: i64) -> Result<bool, DbError> {

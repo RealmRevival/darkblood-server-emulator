@@ -275,43 +275,20 @@ impl Database {
             match existing {
                 Some(uid) => {
                     acc.uid = uid;
-                    tx.execute(
-                        "UPDATE accounts SET data = ?1 WHERE uid = ?2",
-                        params![serde_json::to_string(acc)?, uid],
-                    )?;
+                    crate::relational::write_account(&tx, acc)?;
                 }
                 None => {
-                    tx.execute(
-                        "INSERT INTO accounts (name, data) VALUES (?1, '{}')",
-                        params![acc.name],
-                    )?;
+                    tx.execute("INSERT INTO accounts (name) VALUES (?1)", params![acc.name])?;
                     acc.uid = tx.last_insert_rowid();
-                    tx.execute(
-                        "UPDATE accounts SET data = ?1 WHERE uid = ?2",
-                        params![serde_json::to_string(acc)?, acc.uid],
-                    )?;
+                    crate::relational::write_account(&tx, acc)?;
                 }
             }
         }
         for ch in &characters {
-            tx.execute(
-                "INSERT INTO characters (id, account, name, char_class, level, data) \
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
-                params![
-                    ch.id,
-                    ch.account,
-                    ch.name,
-                    i64::from(ch.char_class),
-                    i64::from(ch.level),
-                    serde_json::to_string(ch)?
-                ],
-            )?;
+            crate::relational::insert_character(&tx, ch)?;
         }
         for g in &guilds {
-            tx.execute(
-                "INSERT INTO guilds (id, name, leader_id, data) VALUES (?1, ?2, ?3, ?4)",
-                params![g.id, g.name, g.master_id, serde_json::to_string(g)?],
-            )?;
+            crate::relational::insert_guild(&tx, g)?;
         }
         for (ids, sender_name, post_type, title, content, nums, items, deleted) in &mails {
             tx.execute(

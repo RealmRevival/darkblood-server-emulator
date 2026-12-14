@@ -105,6 +105,8 @@ Update status/protocol/roadmap when milestones are actually verified. Gameplay r
 
 ## Shared Rust libraries
 
+Follow the org-wide conventions in [`RealmRevival/.github/STANDARDS.md`](https://github.com/RealmRevival/.github/blob/main/STANDARDS.md)
+(relational `crates/database/schema.sql`, reusable CI, shared release-notes renderer, and shared crates).
 Shared server crates live in [`RealmRevival/emu-kit`](https://github.com/RealmRevival/emu-kit):
 `emu-runtime` (listener lifecycle and managed shutdown), `emu-testkit` (loopback test utilities),
 `emu-assets` (TSV parsing), `emu-telemetry` (optional profiling), `emu-reporting` (playtest and

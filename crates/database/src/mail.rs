@@ -45,29 +45,6 @@ pub struct NewMail {
     pub post_type: i32,
 }
 
-pub(crate) const SCHEMA: &str = "
-    CREATE TABLE IF NOT EXISTS mailbox (
-        uid INTEGER PRIMARY KEY AUTOINCREMENT,
-        recipient_char_id INTEGER NOT NULL,
-        sender_char_id INTEGER NOT NULL,
-        sender_name TEXT NOT NULL,
-        post_type INTEGER NOT NULL DEFAULT 0,
-        title TEXT NOT NULL,
-        content TEXT NOT NULL DEFAULT '',
-        gold INTEGER NOT NULL DEFAULT 0,
-        extra INTEGER NOT NULL DEFAULT 0,
-        is_read INTEGER NOT NULL DEFAULT 0,
-        has_item INTEGER NOT NULL DEFAULT 0,
-        can_return INTEGER NOT NULL DEFAULT 1,
-        remain_days INTEGER NOT NULL DEFAULT 30,
-        send_time INTEGER NOT NULL,
-        items_json TEXT NOT NULL DEFAULT '[]',
-        is_deleted INTEGER NOT NULL DEFAULT 0
-    );
-    CREATE INDEX IF NOT EXISTS idx_mailbox_recipient ON mailbox(recipient_char_id);
-    CREATE INDEX IF NOT EXISTS idx_mailbox_sender ON mailbox(sender_char_id);
-";
-
 const COLUMNS: &str = "uid, recipient_char_id, sender_char_id, sender_name, post_type, title, content, \
     gold, extra, is_read, has_item, can_return, remain_days, send_time, items_json";
 
@@ -230,8 +207,8 @@ impl Database {
             params![uid, !items.is_empty()],
         )?;
         tx.execute(
-            "UPDATE characters SET data = ?1 WHERE id = ?2",
-            params![serde_json::to_string(&updated)?, ch.id],
+            "UPDATE characters SET gold = ?1 WHERE id = ?2",
+            params![updated.gold, ch.id],
         )?;
         tx.commit()?;
         *ch = updated;
