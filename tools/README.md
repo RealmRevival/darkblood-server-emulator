@@ -6,7 +6,7 @@ scripts that are not part of the workspace.
 | Folder | Contents |
 | --- | --- |
 | `release/` | `package.ps1`: builds the portable zip and, with `-Installer`, the Inno Setup installer (`installer.iss`) from `target/release` and `client_hook/steam_api.dll`. The release workflow runs it; it works in Windows PowerShell 5.1 and PowerShell 7. `Migrate-Python-Characters.cmd` ships in both packages. |
-| `reverse/` | Binary analysis: `decomp.ps1` + `ghidra/` scripts, `export_citadel_rewards.py`, `export_socket_tables.py` (`luadata.py` reads the Lua 5.1 data files), `debug_client.c` (`build_debugger.bat`). |
+| `reverse/` | Dark Blood–specific binary/data exporters: `export_citadel_rewards.py`, `export_socket_tables.py` (use `emu_research.luadata` from [emu-research](https://github.com/RealmRevival/emu-research)), `debug_client.c` (`build_debugger.bat`). Shared Ghidra scripts and `decomp.ps1` live in `RealmRevival/emu-research`. |
 
 ## Release packaging
 

@@ -24,6 +24,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut db_path = PathBuf::from("data/darkblood.db");
     let mut rsa_key_path = PathBuf::from("data/rsa_pkcs1.der");
     let mut options_path = PathBuf::from("research/client/darkblood_options.ini");
+    let mut managed = false;
 
     let mut args = env::args().skip(1);
     while let Some(arg) = args.next() {
@@ -72,6 +73,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                     options_path = PathBuf::from(v);
                 }
             }
+            "--managed" => {
+                managed = true;
+            }
             _ => {}
         }
     }
@@ -94,7 +98,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         srv.game_addr, srv.relay_addr, srv.gm_addr
     );
 
-    tokio::signal::ctrl_c().await?;
+    emu_runtime::shutdown(managed).await;
     info!("Shutting down darkblood-server...");
     srv.shutdown().await;
     if let Some(path) = profile {

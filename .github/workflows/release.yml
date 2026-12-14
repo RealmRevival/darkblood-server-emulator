@@ -26,6 +26,11 @@ jobs:
         with:
           fetch-depth: 0
 
+      - uses: actions/checkout@v5
+        with:
+          repository: RealmRevival/.github
+          path: .github-shared
+
       - run: cargo fmt --all -- --check
       - run: cargo run --locked -p darkblood-codegen -- --check
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings

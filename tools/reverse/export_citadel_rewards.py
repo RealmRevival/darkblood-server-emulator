@@ -1,25 +1,27 @@
 """Export the citadel ranking season rewards from the client's `dict/dungeonseason.lua`.
 
 Writes assets/game/world/citadel_rank_rewards.tsv (rank, item, count) from
-`DictLeague:LoadCitadelReward`.
+`DictLeague:LoadCitadelReward`. Uses `emu_research.luadata` from `RealmRevival/emu-research`.
 
 Usage: python -I tools/reverse/export_citadel_rewards.py research/all_extracted/data/dict
 """
-import json
 import os
-import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = os.path.join(os.path.dirname(os.path.dirname(HERE)), "assets", "game", "world",
-                   "citadel_rank_rewards.tsv")
+ROOT = os.path.dirname(os.path.dirname(HERE))
+EMU_RESEARCH_PY = os.path.join(os.path.dirname(ROOT), "emu-research", "python")
+if os.path.isdir(EMU_RESEARCH_PY) and EMU_RESEARCH_PY not in sys.path:
+    sys.path.insert(0, EMU_RESEARCH_PY)
+
+from emu_research import luadata  # noqa: E402
+
+OUT = os.path.join(ROOT, "assets", "game", "world", "citadel_rank_rewards.tsv")
 
 
 def main(dict_dir):
-    out = subprocess.run([sys.executable, "-I", os.path.join(HERE, "luadata.py"),
-                          os.path.join(dict_dir, "dungeonseason.lua")], capture_output=True, check=True)
     rows = []
-    for name, args in json.loads(out.stdout).get("__calls", []):
+    for name, args in luadata.calls(os.path.join(dict_dir, "dungeonseason.lua")):
         if "LoadCitadelReward" not in name:
             continue
         for arg in args:

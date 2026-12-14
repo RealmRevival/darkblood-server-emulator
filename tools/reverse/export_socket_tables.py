@@ -1,19 +1,24 @@
 """Export costume gem sockets, gems and magic stones from the client's item dictionaries.
 
-Reads the extracted Lua 5.1 data chunks (`dict/item_*.lua`) with `luadata.py` and writes:
+Reads the extracted Lua 5.1 data chunks (`dict/item_*.lua`) with `emu_research.luadata`
+from `RealmRevival/emu-research` and writes:
   assets/game/items/avatar_zam_slots.tsv  costume item -> ZamSlotNum
   assets/game/items/zam_gems.tsv          gem (item type 26) -> accepted costume parts
   assets/game/items/magic_stones.tsv      magic stone -> enchant option and value range
 
 Usage: python -I tools/reverse/export_socket_tables.py research/all_extracted/data/dict
 """
-import json
 import os
-import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
+EMU_RESEARCH_PY = os.path.join(os.path.dirname(ROOT), "emu-research", "python")
+if os.path.isdir(EMU_RESEARCH_PY) and EMU_RESEARCH_PY not in sys.path:
+    sys.path.insert(0, EMU_RESEARCH_PY)
+
+from emu_research import luadata  # noqa: E402
+
 OUT = os.path.join(ROOT, "assets", "game", "items")
 
 # Costume part flags of a gem record -> avatar part code used by the server ("C" + part).
@@ -25,9 +30,7 @@ STONE_PARTS = ["Weapon", "SubWeapon", "Body_A", "Body_B", "Helmet", "Glove", "Bo
 
 
 def calls(path):
-    out = subprocess.run([sys.executable, "-I", os.path.join(HERE, "luadata.py"), path],
-                         capture_output=True, check=True)
-    for name, args in json.loads(out.stdout).get("__calls", []):
+    for name, args in luadata.calls(path):
         for arg in args:
             if isinstance(arg, dict):
                 yield name, [v for v in arg.values() if isinstance(v, dict)]
